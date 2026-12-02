@@ -6,7 +6,6 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Models.Blitz;
 using MegaCrit.Sts2.Core.Runs;
 using Sts2WD.Sts2WDCode.Characters.Mercurius;
 
@@ -32,20 +31,6 @@ public sealed class Aselige : CustomAncientModel
     protected override IReadOnlyList<EventOption> GenerateInitialOptions()
     {
         var owner = RequireOwner();
-        if (owner.RunState.RunModels.OfType<BlitzRunModel>().Any())
-        {
-            // EventModel.OptionKey omits BaseLib's STS2WD- mod prefix; resolve keys from Id.Entry directly.
-            return
-            [
-                new EventOption(
-                    this,
-                    OnBlitzOptionSelected,
-                    L10NLookup($"{Id.Entry}.pages.INITIAL.options.BLITZ.title"),
-                    L10NLookup($"{Id.Entry}.pages.INITIAL.options.BLITZ.description"),
-                    "BLITZ",
-                    Array.Empty<IHoverTip>())
-            ];
-        }
         if (owner.RunState.Modifiers.Count > 0)
             return GenerateNeowModifiers(owner);
 
@@ -62,27 +47,9 @@ public sealed class Aselige : CustomAncientModel
         }).ToArray();
     }
 
-    public override void ConfigureBackgroundScene(Control backgroundScene)
-    {
-        base.ConfigureBackgroundScene(backgroundScene);
-        BindFullscreenBackground(backgroundScene);
-    }
-
     protected override AncientDialogueSet DefineDialogues() => AseligeDialogues.CreateSet();
 
     private Player RequireOwner() => Owner ?? throw new InvalidOperationException("Aselige options require an owner.");
-
-    private async Task OnBlitzOptionSelected()
-    {
-        var owner = RequireOwner();
-        await BlitzRunModel.GiveNeowRewards(owner);
-        var modifiers = GenerateNeowModifiers(owner);
-        if (modifiers.Count > 0)
-            SetEventState(InitialDescription, modifiers);
-        else
-            // Match native Neow: finish directly so Blitz card picks are not duplicated into AncientChoices.
-            SetEventFinished(L10NLookup($"{Id.Entry}.pages.BLITZ_DONE.description"));
-    }
 
     private IReadOnlyList<EventOption> GenerateNeowModifiers(Player owner)
     {
@@ -110,64 +77,6 @@ public sealed class Aselige : CustomAncientModel
             SetEventState(InitialDescription, [options[index + 1]]);
         else
             SetEventFinished(L10NLookup($"{Id.Entry}.pages.DONE.description"));
-    }
-
-    // NAncientBgContainer scales and offsets children by aspect ratio (e.g. 0.89x, +40Y at 16:9).
-    // Static binding avoids capturing Aselige/RunState on the persistent root Window.
-    private static void BindFullscreenBackground(Control backgroundScene)
-    {
-        Window? trackedWindow = null;
-        var syncCallable = Callable.From(SyncLayout);
-
-        void SyncLayout()
-        {
-            if (!GodotObject.IsInstanceValid(backgroundScene) || !backgroundScene.IsInsideTree()) return;
-            if (backgroundScene.GetParent() is not Control parent) return;
-            var targetSize = (parent.GetParent() as Control)?.Size ?? backgroundScene.GetViewportRect().Size;
-            if (targetSize.X <= 0f || targetSize.Y <= 0f) return;
-            var parentTransform = parent.GetTransform();
-            if (Mathf.IsZeroApprox(parentTransform.Determinant())) return;
-
-            var inv = parentTransform.AffineInverse();
-            var c0 = inv * Vector2.Zero;
-            var c1 = inv * new Vector2(targetSize.X, 0f);
-            var c2 = inv * new Vector2(0f, targetSize.Y);
-            var c3 = inv * targetSize;
-            var minX = Math.Min(Math.Min(c0.X, c1.X), Math.Min(c2.X, c3.X)) - 1f;
-            var minY = Math.Min(Math.Min(c0.Y, c1.Y), Math.Min(c2.Y, c3.Y)) - 1f;
-            var maxX = Math.Max(Math.Max(c0.X, c1.X), Math.Max(c2.X, c3.X)) + 1f;
-            var maxY = Math.Max(Math.Max(c0.Y, c1.Y), Math.Max(c2.Y, c3.Y)) + 1f;
-
-            backgroundScene.AnchorLeft = 0f;
-            backgroundScene.AnchorTop = 0f;
-            backgroundScene.AnchorRight = 0f;
-            backgroundScene.AnchorBottom = 0f;
-            backgroundScene.Position = new Vector2(minX, minY);
-            backgroundScene.Size = new Vector2(maxX - minX, maxY - minY);
-        }
-
-        void DisconnectWindow()
-        {
-            if (trackedWindow != null && GodotObject.IsInstanceValid(trackedWindow) &&
-                trackedWindow.IsConnected(Viewport.SignalName.SizeChanged, syncCallable))
-                trackedWindow.Disconnect(Viewport.SignalName.SizeChanged, syncCallable);
-            trackedWindow = null;
-        }
-
-        void OnTreeEntered()
-        {
-            DisconnectWindow();
-            trackedWindow = backgroundScene.GetTree()?.Root;
-            SyncLayout();
-            syncCallable.CallDeferred();
-            // Deferred connection ensures SyncLayout runs after synchronous NAncientBgContainer.OnWindowChange().
-            if (trackedWindow != null && !trackedWindow.IsConnected(Viewport.SignalName.SizeChanged, syncCallable))
-                trackedWindow.Connect(Viewport.SignalName.SizeChanged, syncCallable, (uint)GodotObject.ConnectFlags.Deferred);
-        }
-
-        backgroundScene.TreeEntered += OnTreeEntered;
-        backgroundScene.TreeExited += DisconnectWindow;
-        if (backgroundScene.IsInsideTree()) OnTreeEntered();
     }
 
     private static RelicModel Gift(AseligeGift gift) => gift switch

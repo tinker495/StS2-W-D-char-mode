@@ -37,6 +37,21 @@ Git이 추적하는 모든 PNG에서 8비트 알파가 0~8인 픽셀은 RGBA 네
 
 게임 DLL과 PCK, MegaDot을 사용하는 로컬 검사다. 참조 카드 종류·강화·자기 참조의 55개 모델 상태와 화면 넘침·겹침·크기의 36개 배치 조건을 확인한다. 이어서 현재 리소스를 `dev.ps1 publish`로 패키징하고, 원작 카드·툴팁 씬을 실제로 초기화하는 18개 통합 조건을 검사한다. 전사의 타격은 자신의 강화 상태에 맞는 시아르쿤 한 장, 대상 미정인 재편은 결과 4종을 표시해야 한다. [테스트 명세와 실행 결과 판정](/tests/card-previews/README.md)에 사용자 승인 범위와 검증하지 않는 항목을 정리했다.
 
+BaseLib 3.4.8은 NuGet 패키지 외에 [공식 릴리스의 Helper DLL](https://github.com/Alchyr/BaseLib-StS2/releases/download/v3.4.8/BaseLibCompatibilityHelper.dll)을 요구한다. 이 외부 의존성은 Git에 넣지 않으며, 검사 호스트에는 `BaseLibCompatibilityHelperPath` 환경 변수로 위치를 지정할 수 있다. 공개 배포 파일의 SHA256은 `AEAED51BFDF69B26A8E803218A16425BC65CFCFE5BB4C5D5C02B4E38157B389E`이다. 다음 명령은 임시 폴더에 공식 파일을 준비하고 현재 PowerShell 세션에 경로를 설정한다.
+
+```powershell
+$helperUri = [Uri]'https://github.com/Alchyr/BaseLib-StS2/releases/download/v3.4.8/BaseLibCompatibilityHelper.dll'
+$helperDirectory = Join-Path $env:TEMP ('sts2wd-dependencies-' + [Guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Force -Path $helperDirectory | Out-Null
+$env:BaseLibCompatibilityHelperPath = Join-Path $helperDirectory (Split-Path -Leaf $helperUri.AbsolutePath)
+Invoke-WebRequest -UseBasicParsing -Uri $helperUri -OutFile $env:BaseLibCompatibilityHelperPath
+Get-FileHash -Algorithm SHA256 -LiteralPath $env:BaseLibCompatibilityHelperPath
+```
+
+게임 설치에서도 Helper는 BaseLib와 함께 필요한 별도 모드다. 이 로컬 검사의 참조 DLL 준비는 게임에 모드를 설치하는 작업과 구분한다.
+
+별도 MegaDot 호스트에서는 게임 버전 메타데이터도 필요하다. 원작 `ReleaseInfoManager.GetPossibleReleaseInfoPaths()`는 실행 파일 옆의 `release_info.json`을 읽는다. 없으면 BaseLib가 버전을 `999.999.999`로 간주해 v0.111.1에도 베타 패치를 선택할 수 있다. `dev.ps1 doctor`로 확인한 `Sts2Path`의 원본 파일을 `GodotPath` 실행 파일과 같은 폴더에 임시 복사한 상태에서 검사를 실행한다. 내용은 변경하지 않고 SHA-256 일치를 확인하며, 검사 종료 시 그 위치의 이전 파일을 복원하거나 이번에 만든 복사본만 제거한다. 이는 검증 조건 변경이 아니라 실제 설치 게임의 버전 정보를 호스트에 공급하는 준비다.
+
 통합 검사는 창 없이 실행하며 저장 I/O는 메모리로 격리한다. 원작 카드의 `_Ready`와 `Reload`는 그대로 실행하므로 MegaDot의 카드 노드 이름 변경 후에도 크기·화면 범위·겹침을 검사한다. 패키지 생성은 로컬 개발 산출물을 갱신하며 게임 설치를 수행하지 않는다.
 
 ## 원작 API 조사

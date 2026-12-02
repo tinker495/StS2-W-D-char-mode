@@ -13,6 +13,8 @@ internal static class MercuriusCardEffects
     public static async Task CopyToHand(CardModel original, Player recipient)
     {
         var copy = original.CreateClone();
+        // These are echoes of a played card: its one-use discount was already spent.
+        copy.EnergyCost.AfterCardPlayedCleanup();
         if (copy.Owner != recipient)
         {
             copy.Owner = null!;

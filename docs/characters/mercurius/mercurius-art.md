@@ -1,5 +1,9 @@
 # Mercurius Art Direction
 
+## 카드 테두리
+
+어두운 청회색 본체와 가는 금색 외곽선, 금색 안쪽 테두리은 [카드 테두리](cards-frames.md)에 정의합니다. 제목 띠와 일러스트 테두리는 기존 희귀도 표시를 유지합니다.
+
 ## UI and Standing Art
 
 [UI and standing art](ui-art.md) and the [selection illustration](selection-art.md) own the low-angle selection tile, relaxed gaze, UI compositions, and reference roles. [base.png](base.png) defines character identity across these assets.

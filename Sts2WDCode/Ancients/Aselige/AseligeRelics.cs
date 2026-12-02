@@ -17,6 +17,7 @@ using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves.Runs;
 using Sts2WD.Sts2WDCode.Characters.Althea;
+using Sts2WD.Sts2WDCode.Characters.Mercurius;
 using Sts2WD.Sts2WDCode.Relics;
 
 namespace Sts2WD.Sts2WDCode.Ancients.Aselige;
@@ -73,14 +74,12 @@ public sealed class AseligeHarmoniousBlessing : AseligeRelic
 public sealed class AseligeLifeSource : AseligeRelic
 {
     public override bool HasUponPickupEffect => true;
-    protected override bool IsAllowedInternal(IRunState runState) => runState.GameMode != GameMode.Blitz;
     public override async Task AfterObtained()
     {
         if (!IsAllowed(Owner.RunState)) return;
         await RunManager.Instance.GenerateMap();
     }
-    // AseligeLifeMap constructs a new ActMap subclass, erasing specialized map types such as
-    // BlitzActMap required by RunManager.TryAdvanceToNextBlitzNode(); wrap only normal-run maps.
+    // Preserve native specialized maps when introducing the extra rest-site layer.
     public override ActMap ModifyGeneratedMapLate(IRunState runState, ActMap map, int actIndex) =>
         IsAllowed(runState) && map is StandardActMap or SpoilsActMap or GoldenPathActMap
             ? new AseligeLifeMap(map)
@@ -89,10 +88,10 @@ public sealed class AseligeLifeSource : AseligeRelic
 
 public sealed class AseligeEmbracingFlute : AseligeRelic
 {
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => HoverTipFactory.FromCardWithCardHoverTips<AseligeVerdantDragonAdvent>();
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => HoverTipFactory.FromCardWithCardHoverTips<MercuriusVerdantDragonAdvent>();
     public override bool HasUponPickupEffect => true;
     public override async Task AfterObtained() =>
-        await CardPileCmd.Add(Owner.RunState.CreateCard<AseligeVerdantDragonAdvent>(Owner), PileType.Deck);
+        await CardPileCmd.Add(Owner.RunState.CreateCard<MercuriusVerdantDragonAdvent>(Owner), PileType.Deck);
 }
 
 public sealed class AseligeShiningFilm : AseligeRelic

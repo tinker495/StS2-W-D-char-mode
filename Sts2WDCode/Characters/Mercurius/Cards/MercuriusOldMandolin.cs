@@ -12,7 +12,7 @@ namespace Sts2WD.Sts2WDCode.Characters.Mercurius;
 
 public sealed class MercuriusOldMandolin() : MercuriusCard(1, CardType.Attack, CardRarity.Basic, TargetType.AnyEnemy)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(9m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(10m, ValueProp.Move)];
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromCard<MercuriusTuneFromHand>(), HoverTipFactory.FromCard<MercuriusTuneFromDiscard>(), HoverTipFactory.FromCard<MercuriusTuneShuffle>()];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)

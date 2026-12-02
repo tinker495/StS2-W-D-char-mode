@@ -17,6 +17,7 @@
 - '타격 카드'는 기본 타격만이 아니라 이름에 '타격'이 붙은 모든 카드를 뜻한다.
 - 윌드·피의 광란의 영향을 받은 카드는 원래 공격 카드의 성질·타격 태그·사용 가능 여부를 유지하면서 저주 관련 효과에도 포함된다. 공격 시너지와 저주 시너지를 모두 받는다.
 - 재편으로 변형할 때는 원래 카드 타입을 기준으로 분류한다. 유물로 저주 취급을 받는 공격 카드도 공격용 토큰(시아르쿤)으로 변형한다.
+- 재편의 스킬 결과인 를레우르흐는 보존과 방어도 12(15)를 가지며 카드를 뽑지 않는다. 파워 결과인 모르피엘라는 힘과 민첩을 각각 3(5) 얻는다. 결과 토큰은 기존처럼 대상의 강화 상태를 계승한다.
 - **기본 게임 저주 호환 범위:** 기본 게임의 카드·파워·유물이 수행하는 직접적인 `Curse` 타입 비교에 추가 저주 판정을 연결한다. 다른 모드의 독자적인 타입 검사까지 포괄하는 호환성은 보장하지 않는다.
 
 ## 주요 컨셉
@@ -37,7 +38,7 @@
 | 소멸 | 카드를 소멸시켜 저주 등의 페널티를 회피하고 덱을 정제하며 순환을 보조한다. |
 | 격전 | 카드 효과 실행 직전에 자신 또는 살아 있는 적 하나라도 최대 HP의 절반 이하이면 추가 효과를 얻는다. 해당 카드의 피해로 뒤늦게 조건을 충족해도 발동하지 않는다. |
 | 불실 | 소멸하거나 변화되면 변화·소멸 전 카드의 덱 원본을 기준으로 복사본을 손에 추가한다. 원본의 강화·인챈트만 반영하며, 전투 중 비용 변경이나 누적 수치 등은 복사하지 않는다. 덱 원본 없는 전투 생성 카드는 강화/미강화 여부만 반영한다. |
-| 망령 | 1코스트 저주 토큰 카드다. 휘발성·소멸을 가지며, 소멸하면 카드 1장을 뽑는다. 별도 사용 효과는 없으며 사용 시 소멸하면서 1장을 뽑고, 휘발성으로 소멸해도 같은 드로우 효과가 발동한다. 소멸 드로우는 카드 자신이 소유해 다른 캐릭터가 받아도 작동한다. |
+| 망령 | 1코스트 저주 토큰 카드다. 휘발성·소멸을 가지며, 소멸하면 카드 1장을 뽑는다. 별도 사용 효과는 없으며 사용·일반 소멸 시 즉시 뽑는다. 휘발성 소멸의 드로우는 턴 종료 손패 정리가 끝난 뒤 실행해 손에 남긴다. 소멸 드로우는 카드 자신이 소유해 다른 캐릭터가 받아도 작동한다. |
 
 ## 광란의 공통 규칙
 
@@ -76,7 +77,7 @@
 - **저력:** 해로운 효과가 완전히 제거될 때마다 제거된 효과 종류마다 다음 턴 에너지 1을 예약한다. 사용 직후 자신에게서 취약과 손상을 제거하며, 그 자체 제거도 각각 발동한다. 일부 수치 감소만으로는 발동하지 않는다.
 - **빛바랜 문장:** 저주(유물로 저주 취급되는 공격 카드 포함) 소멸마다 다음 턴 에너지를 예약한다. 영구 덱에 추가할 때 기본 게임의 어리석음(`Folly`) 1장을 추가한다.
 - **눈속임 / 재정비 / 투사의 완갑 / 투사의 형상 / 전사의 신념:** 눈속임·재정비의 비용 증가와 투사의 완갑 비활성화는 전투 준비의 초기 배치를 제외한 버린 더미의 실제 재셔플에만 반응한다. 투사의 형상 역시 자신의 실제 재셔플 후 초기화되며 다른 플레이어의 재셔플로 초기화되지 않는다. 전사의 신념은 자신을 뽑을 더미에 섞어 넣는 행위를 셔플 만료로 취급하지 않고, 다음 실제 덱 셔플 때 부여한 힘·민첩을 회수한다.
-- **위업의 길:** 턴마다 첫 카드에 한 번 적용한다. 사용을 끝낸 뒤 재편 토큰을 뽑을 더미 맨 위에 놓되, 원래 결과가 소멸이면 토큰도 소멸한다. 불실은 원본에서 한 번만 발동한다.
+- **위업의 길:** 턴마다 첫 카드에 한 번 적용한다. 사용을 끝낸 뒤 재편 토큰을 뽑을 더미 맨 위에 놓되, 원래 결과가 소멸이면 토큰도 소멸한다. 사용 후 전투에서 제거되는 파워 등은 재편하거나 더미에 되돌리지 않으며, 그 카드도 해당 턴의 첫 사용으로 센다. 불실은 원본에서 한 번만 발동한다. 이 효과의 미리보기는 공격·스킬·그 외의 재편 결과 세 장을 표시한다.
 - **망념의 그릇:** 생성한 망령을 `CardPileCmd.AddGeneratedCardToCombat`에 `CardPilePosition.Random`으로 전달해 현재 뽑을 더미 안에서 삽입 위치를 정한다. 뽑을 더미가 비어 있을 때 추가하면 다음 드로우는 해당 망령부터 뽑고, 뽑을 더미가 다시 비어야 버린 더미를 섞는다(`NCardPileScreen.OnPileContentsChanged`의 희귀도·카드 ID 정렬은 뽑을 더미 화면의 표시 순서일 뿐이다).
 - **피의 속삭임:** 뽑을 더미에서 저주 취급 카드만 찾아 손이 찰 때까지 실제 드로우한다. 버린 더미를 재셔플해 추가 탐색하지 않으며, 저주 수확 등 일반 드로우 반응이 발생한다.
 - **바다 가르기:** 비용은 현재 자신의 버린 더미·소멸 더미의 저주 취급 카드 장수로 계산한다. 누적 버리기·소멸 횟수가 아니며, 저주가 해당 더미에서 빠져나오면 비용이 다시 오른다.
@@ -95,7 +96,17 @@
 - 이전 자리표시 ID(`STS2WD-CHARACTER_TWO` / `CharacterTwo`)로 저장된 진행 중인 런과 기록은 새 ID로 자동 마이그레이션하지 않는다. 기존 진행 중인 저장 파일의 체력도 소급 변경하지 않는다.
 - 시트 행 번호를 저장 ID로 사용하지 않는다. 카드 타입을 전역으로 `Curse`로 바꾸거나 다른 캐릭터(레아르타 등)의 전용 규칙을 알테아 규칙에 섞지 않는다.
 
+## Native Defend integration (agent reference)
+
+In installed StS2 v0.111.1 (`cc1f9462`), `DefendIronclad.CanonicalTags` includes `CardTag.Defend`; `FastenPower.ModifyBlockAdditive` checks that tag on its card source. `AltheaCard.CanonicalTags` assigns the same native tag to `AltheaCardKind.Defend`, preserving the existing Strike tags. This enables native Fasten block bonuses, block previews and Fasten's character-specific Defend hover preview without a custom power or patch. Other block skills do not acquire the Defend tag. Model IDs and saves are unchanged.
+
+## Wraith turn-end integration (agent reference)
+
+In installed v0.111.1 (`cc1f9462`), `CombatManager.DoTurnEnd` exhausts Ethereal cards before `FlushPlayerHand` discards the hand. Drawing immediately from that exhaustion therefore sends the new card into Discard during the same turn end. `AltheaWraith` records Ethereal-triggered draws and resolves them through native `AfterFlush`; ordinary exhaustion still draws immediately. The pending count belongs to the card and its owner's turn, is cleared before resolution, and is reset by `DeepCloneFields` so copies cannot duplicate queued draws. The card owns both hooks, preserving behavior when another character receives a Wraith. Draw prevention and hand limits still use native `CardPileCmd.Draw`.
+
 ## 원작 엔진 제약 (Self-Reform)
+
+Native v0.111.1 `CardModel.GetResultLocationForCardPlay` returns `PileType.None` for played Powers and duplicate plays, and `OnPlayWrapper` removes them from combat. `ReserveAfterFirstPlay` must preserve that result instead of routing it through Discard for deferred Reform. The normal play hook still counts the removed card as the turn's first play. Reforming an unplayed Power through another effect remains valid. Path to Greatness shares a restricted native preview set with its applied power, excluding the unavailable Power outcome; other Reform effects retain all four outcomes.
 
 [`AltheaReformLifecycle`](/Sts2WDCode/Characters/Althea/AltheaReformLifecycle.cs)는 지연 재편, 턴당 첫 사용 카운터, 턴·전투별 재편 이력을 `PlayerCombatState` 기준 `ConditionalWeakTable`로 관리해 영구 덱을 변형하지 않으며, `PlayBoundary.Finish`에서 원 사용 태스크 완료 직후·광란 처리 직전에 지연 재편을 마무리한다.
 

@@ -35,7 +35,7 @@ internal static class AltheaReformLifecycle
     internal static CardLocation ReserveAfterFirstPlay(CardModel card, CardLocation location)
     {
         var state = For(card.Owner);
-        if (state.CardsPlayed != 0) return location;
+        if (state.CardsPlayed != 0 || location.pileType == PileType.None) return location;
         state.AfterPlay[card] = location.pileType;
         return location with { pileType = PileType.Discard };
     }

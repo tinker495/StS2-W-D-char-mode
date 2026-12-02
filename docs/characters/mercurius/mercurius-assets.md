@@ -6,6 +6,8 @@ The tracked game resources use the full approved [base.png](base.png) for the sh
 
 ## Cards and Power Icons
 
+598×844 RGBA [카드 본체](/Sts2WD/images/cards/mercurius/frame.png)는 어두운 청회색 바탕에 가는 금색 외곽선과 금색 안쪽 테두리을 사용합니다. [카드 테두리](cards-frames.md)에 런타임 연결과 원작 프레임 재사용 방식을 기록합니다.
+
 See [deployment status](/docs/deployment-status.md) for recorded local installation scope.
 
 The basic Strike portrait uses the opaque 1000 x 760 texture [mercurius_strike.png](/Sts2WD/images/card_portraits/mercurius/mercurius_strike.png). `MercuriusStrike` inherits the model-ID based lookup in `Sts2WDCard` through `MercuriusCard`. Cards without a dedicated texture and the power icons use the native placeholders. The Tune options use the native Acrobatics, Hologram, and Reboot artwork. See [Mercurius's mechanics](mercurius.md) for the generation rules and saved IDs.

@@ -77,5 +77,6 @@
     "STS2WD-ASELIGE.talk.ANY.9-0r.next":  "계속",
     "STS2WD-ASELIGE.talk.ANY.9-1r.ancient":  "…음, 바다 색이 조금 칙칙하긴 하네.",
     "STS2WD-ASELIGE.talk.firstVisitEver.0-0.ancient":  "아직 포기하지 않았다고 해도, 다시 시작하기 전에 잠깐 쉬었다 가도 좋겠지.",
-    "STS2WD-ASELIGE.title":  "정록 용, 아셀리게"
+    "STS2WD-ASELIGE.title":  "정록 용, 아셀리게",
+  "VAKUU.loss": "{character}{character:ismatch(에레닐):은|는} [gold]바쿠[/gold]와 부당한 계약을 맺었습니다."
 }

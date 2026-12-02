@@ -6,7 +6,7 @@ This index records the current tracked runtime assets and model bindings for **E
 
 - The [standing master](base-art.md#delivery-and-integration) is available as a source for future in-game art.
 - [Erenil.cs](/Sts2WDCode/Characters/Erenil/Erenil.cs) subclasses `PlaceholderCharacterModel` and binds `CustomRestSiteAnimPath` to the [seated scene](/Sts2WD/scenes/erenil/rest_site.tscn). Its [seated painting](/Sts2WD/animations/erenil/rest/rest_master.png) shares a canvas with the cast-shadow and fire-rim masks under Act lighting and synchronized campfire flicker ([seated_illustration.gd](/Sts2WD/scenes/rest_site/seated_illustration.gd)). The other scenes and outline use the template bindings.
-- `ErenilCardPool`, `ErenilRelicPool`, and `ErenilPotionPool` currently contain no exclusive cards, relics, potions, or powers, and no custom card frame or portrait textures exist yet.
+- `ErenilCardPool` contains 85 character-owned cards and uses the black-red frame with gold and white corner ornaments described in [card frames](cards-frames.md). The relic pool contains five models; card portraits and relic/power icons still use native placeholder art. No exclusive potions are registered.
 
 ## Placeholder UI Textures
 
@@ -21,6 +21,12 @@ All six tracked UI textures under `Sts2WD/images/charui/erenil/` are template pl
 | [big_energy.png](/Sts2WD/images/charui/erenil/big_energy.png) | `74 × 74` | `ErenilCardPool`, `ErenilRelicPool`, `ErenilPotionPool` `BigEnergyIconPath` |
 | [text_energy.png](/Sts2WD/images/charui/erenil/text_energy.png) | `24 × 24` | `ErenilCardPool`, `ErenilRelicPool`, `ErenilPotionPool` `TextEnergyIconPath` |
 
+## Mana Indicator
+
+`ErenilManaBorder` in [the HUD implementation](/Sts2WDCode/Characters/Erenil/ErenilManaBorder.cs) draws the purple energy-counter outline at runtime. It uses the native energy orb's bounds and does not require a raster texture or replace the counter scene. The 8-unit stroke remains bright at zero energy and is visible only with positive Mana. [Integration details](cards-api.md#mana-hud) describe event ownership and layout. Installation status is owned by the shared [deployment record](/docs/deployment-status.md).
+
+마력의 버프 아이콘은 숨기고, 에너지 표시의 원작 툴팁에 마력 설명을 함께 표시합니다. 마력 카드 키워드와 에너지 표시가 같은 짧은 설명을 사용합니다.
+
 ## Text and Localization Resources
 
 - Character text preset: [erenil.json](/Sts2WD/character_text/erenil.json) (`characterId`: `STS2WD-ERENIL`)
@@ -28,4 +34,4 @@ All six tracked UI textures under `Sts2WD/images/charui/erenil/` are template pl
 
 ## Pending Assets
 
-Custom standing and selection scenes, character icon outline, card frame, card portraits, and relic/power icons are not yet created.
+Custom standing and selection scenes, character icon outline, card portraits, and relic/power icons are not yet created.

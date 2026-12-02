@@ -55,6 +55,9 @@ public static class MercuriusReenactCommand
             candidates,
             3, player.RunState.Rng.CombatCardGeneration).ToList();
         if (cards.Count == 0) return;
+        var collector = player.Creature.GetPower<MercuriusStoryCollectionPower>();
+        bool obtainAll = collector is not null;
+        upgraded |= collector?.UpgradeReenactedCards == true;
         foreach (var card in cards)
         {
             // Previewing three options must not consume relic upgrade triggers.
@@ -65,14 +68,24 @@ public static class MercuriusReenactCommand
             }
             card.AddKeyword(CardKeyword.Ethereal);
         }
-        var selected = await CardSelectCmd.FromChooseACardScreen(context, cards, player, canSkip: true);
-        if (selected == null) return;
-        if (upgraded)
+        List<CardModel> chosen;
+        if (obtainAll) chosen = cards;
+        else
         {
-            selected = player.Creature.CombatState.CreateCard(selected.CanonicalInstance, player);
-            if (selected.IsUpgradable) CardCmd.Upgrade(selected);
-            selected.AddKeyword(CardKeyword.Ethereal);
+            var selected = await CardSelectCmd.FromChooseACardScreen(context, cards, player, canSkip: true);
+            if (selected == null) return;
+            chosen = [selected];
         }
-        await CardPileCmd.AddGeneratedCardToCombat(selected, PileType.Hand, player);
+        foreach (var preview in chosen)
+        {
+            var selected = preview;
+            if (upgraded)
+            {
+                selected = player.Creature.CombatState.CreateCard(preview.CanonicalInstance, player);
+                if (selected.IsUpgradable) CardCmd.Upgrade(selected);
+                selected.AddKeyword(CardKeyword.Ethereal);
+            }
+            await CardPileCmd.AddGeneratedCardToCombat(selected, PileType.Hand, player);
+        }
     }
 }

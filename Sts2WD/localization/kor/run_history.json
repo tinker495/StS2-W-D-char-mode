@@ -1,0 +1,11 @@
+{
+  "DEFAULT_EVENT_LOSS_MESSAGE": "{character}{character:ismatch(에레닐):은|는} [gold]{event}[/gold] 이벤트에서 사망했습니다...",
+  "MAP_POINT_HISTORY.abandon.0": "{character}{character:ismatch(에레닐):은|는} 간단히 꺾여버렸습니다.",
+  "MAP_POINT_HISTORY.abandon.1": "{character}{character:ismatch(에레닐):은|는} 지쳤습니다...",
+  "MAP_POINT_HISTORY.abandon.2": "{character}{character:ismatch(에레닐):은|는} {possessiveAdjective} 운명에 체념했습니다.",
+  "MAP_POINT_HISTORY.debug": "{character}{character:ismatch(에레닐):은|는} 게임의 디버깅을 위해 노력 중인 것 같습니다. 이 메시지를 보셨는데 Mega Crit 프로그래머가 아니시라면, 저희에게 제보해주세요!",
+  "MAP_POINT_HISTORY.defeat.0": "{character}{character:ismatch(에레닐):은|는} {encounterName}에게 패배했습니다...",
+  "MAP_POINT_HISTORY.defeat.1": "{character}{character:ismatch(에레닐):은|는} {encounterName}에게 쓰러졌습니다!",
+  "MAP_POINT_HISTORY.falseVictory.0": "{character}{character:ismatch(에레닐):은|는} 정상에 오른 것일까요?",
+  "MAP_POINT_HISTORY.falseVictory.1": "{character}{character:ismatch(에레닐):은|는} 최선을 다했지만, 충분하지 못했습니다..."
+}

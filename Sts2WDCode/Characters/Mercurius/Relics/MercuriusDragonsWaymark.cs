@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -20,6 +21,13 @@ public sealed class MercuriusDragonsWaymark : MercuriusRelic
         if (player != Owner || _used || Owner.PlayerCombatState!.TurnNumber != 1) return;
         _used = true;
         Flash();
-        await MercuriusOpeningHand.Replace(context, Owner);
+        await CardPileCmd.Draw(context, 1, Owner);
+    }
+
+    public override async Task AfterShuffle(PlayerChoiceContext context, Player shuffler)
+    {
+        if (shuffler != Owner) return;
+        Flash();
+        await CardPileCmd.Draw(context, 1, Owner);
     }
 }

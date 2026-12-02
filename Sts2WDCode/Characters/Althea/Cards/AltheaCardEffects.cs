@@ -67,7 +67,7 @@ internal static class AltheaCardEffects
             case AltheaCardKind.Siarcun:
                 await Attack(); await CardPileCmd.Draw(context, count, owner); break;
             case AltheaCardKind.Lleurh:
-                await Block(block); await CardPileCmd.Draw(context, count, owner); break;
+                await Block(block); break;
             case AltheaCardKind.Morfiella:
                 await SelfPower<StrengthPower>(amount); await SelfPower<DexterityPower>(amount); break;
             case AltheaCardKind.PureWill: await PlayerCmd.GainEnergy(amount, owner); break;

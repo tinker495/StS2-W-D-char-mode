@@ -18,6 +18,11 @@ internal static class CardPreviewContracts
     private static IEnumerable<Contract> Cases()
     {
         Type[] reform = [typeof(AltheaSiarcun), typeof(AltheaLleurh), typeof(AltheaMorfiella), typeof(AltheaPureWill)];
+        // Human requester: the user in this conversation, 2026-12-02, explicitly
+        // approved changing only Path to Greatness's two card states and applied
+        // power expectation. Played Powers leave combat and cannot produce the
+        // Morfiella outcome; all other preview assertions and cases are retained.
+        Type[] reformAfterPlay = [typeof(AltheaSiarcun), typeof(AltheaLleurh), typeof(AltheaPureWill)];
         // Both source states are explicit: a regression in IsUpgradable must
         // fail the upgraded case, never silently remove it from collection.
         foreach (bool upgraded in new[] { false, true })
@@ -36,7 +41,8 @@ internal static class CardPreviewContracts
             // with the source upgrade state, and approved updating both cases.
             yield return new(typeof(AltheaWarriorStrike), upgraded, [typeof(AltheaSiarcun)], upgraded);
             // Other Reform generators have no selected target yet.
-            foreach (Type source in new[] { typeof(AltheaRationalWill), typeof(AltheaPathToGreatness),
+            yield return new(typeof(AltheaPathToGreatness), upgraded, reformAfterPlay);
+            foreach (Type source in new[] { typeof(AltheaRationalWill),
                 typeof(AltheaResoluteWill), typeof(AltheaLiberation), typeof(AltheaArchipelagoArts) })
                 yield return new(source, upgraded, reform);
 
@@ -48,7 +54,8 @@ internal static class CardPreviewContracts
                 yield return new(source, upgraded, []);
         }
 
-        foreach (Type source in new[] { typeof(AltheaPathToGreatnessPower), typeof(AltheaArchipelagoArtsPower),
+        yield return new(typeof(AltheaPathToGreatnessPower), false, reformAfterPlay);
+        foreach (Type source in new[] { typeof(AltheaArchipelagoArtsPower),
             typeof(AltheaReformEchoPower) })
             yield return new(source, false, reform);
         foreach (Type source in new[] { typeof(RealtaFathersAdvicePower), typeof(RealtaBronzeWatchdog), typeof(RealtaKuu) })
@@ -106,8 +113,18 @@ internal static class CardPreviewContracts
         var cacheField = typeof(HoverTipFactory).GetField("_keywordHoverTips", BindingFlags.Static | BindingFlags.NonPublic)
             ?? throw new MissingFieldException(typeof(HoverTipFactory).FullName, "_keywordHoverTips");
         var cache = (Dictionary<CardKeyword, HoverTip>)cacheField.GetValue(null)!;
+        // Human requester: the user in this conversation, 2026-11-29, explicitly
+        // approved API-only compatibility repair while preserving these contracts.
+        // v0.114.0 makes Id readonly; its public constructors require localization,
+        // which this isolated fixture deliberately does not initialize.
+        var idField = typeof(HoverTip).GetField("<Id>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new MissingFieldException(typeof(HoverTip).FullName, "<Id>k__BackingField");
         foreach (CardKeyword keyword in Enum.GetValues<CardKeyword>().Concat(
             Enumerable.Range(10000, nextKeyword - 10000).Select(value => (CardKeyword)value)))
-            cache[keyword] = new HoverTip { Id = "test-keyword-" + (int)keyword };
+        {
+            object tip = new HoverTip();
+            idField.SetValue(tip, "test-keyword-" + (int)keyword);
+            cache[keyword] = (HoverTip)tip;
+        }
     }
 }

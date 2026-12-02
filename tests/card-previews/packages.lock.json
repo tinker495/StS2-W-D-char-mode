@@ -4,9 +4,9 @@
     "net9.0": {
       "Alchyr.Sts2.BaseLib": {
         "type": "Direct",
-        "requested": "[3.4.7, )",
-        "resolved": "3.4.7",
-        "contentHash": "tQkAUPXJzaDjMMPT2hXVbYGKPqHcsNe/eDtm0/RGyOUG21Rsiu+JkWiM6BIN8RjFDSfHEPZ/e1D3mujuuo5mYw=="
+        "requested": "[3.4.8, )",
+        "resolved": "3.4.8",
+        "contentHash": "TtwFUw46lGqx2dCfJyk93+FLTaU+XX7/516LRdgGMxZ36S/k2C6MnYg8KosmmEg7l249dzG225Xhh1/GesK3YA=="
       },
       "Godot.SourceGenerators": {
         "type": "Direct",
