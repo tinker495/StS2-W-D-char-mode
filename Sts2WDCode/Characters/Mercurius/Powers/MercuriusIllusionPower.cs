@@ -1,6 +1,5 @@
 using BaseLib.Abstracts;
 using MegaCrit.Sts2.Core.Commands;
-using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
@@ -47,13 +46,13 @@ public sealed class MercuriusIllusionPower : CustomPowerModel
     public override decimal ModifyDamageCap(Creature? target, ValueProp props, Creature? dealer, CardModel? cardSource, CardPlay? cardPlay) =>
         props.IsPoweredAttack() && (dealer == Owner || target == Owner) ? 1m : decimal.MaxValue;
 
-    public override async Task AfterAttack(PlayerChoiceContext choiceContext, AttackCommand command)
+    internal async Task AfterAttackHit(PlayerChoiceContext choiceContext, Creature? dealer, IReadOnlyList<DamageResult> results)
     {
-        // One charge per attack command, including multi-hit and area attacks.
+        if (Amount <= 0 || Owner.GetPower<MercuriusIllusionPower>() != this) return;
         // TotalDamage includes Block: an attack absorbed by Block is still positive damage.
-        if (!command.DamageProps.IsPoweredAttack()) return;
-        bool affected = command.Results.SelectMany(hit => hit).Any(result =>
-            result.TotalDamage > 0 && (command.Attacker == Owner || result.Receiver == Owner));
+        bool affected = results.Any(result =>
+            result.TotalDamage > 0 && (dealer == Owner || result.Receiver == Owner
+                || result.Receiver.PetOwner?.Creature == Owner));
         if (!affected) return;
         Flash();
         await PowerCmd.Decrement(this);

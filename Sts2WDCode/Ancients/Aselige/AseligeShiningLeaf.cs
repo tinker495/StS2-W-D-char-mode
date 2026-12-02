@@ -20,12 +20,3 @@ public sealed class AseligeShiningLeaf() : Sts2WDCard(0, CardType.Skill, CardRar
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay cardPlay) =>
         await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue, Owner);
 }
-
-[Pool(typeof(ColorlessCardPool))]
-public sealed class AseligeVerdantDragonAdvent() : Sts2WDCard(0, CardType.Skill, CardRarity.Token, TargetType.Self)
-{
-    public override int MaxUpgradeLevel => 0;
-    public override bool CanBeGeneratedInCombat => false;
-    public override bool CanBeGeneratedByModifiers => false;
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay cardPlay) => Task.CompletedTask;
-}

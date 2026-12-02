@@ -14,7 +14,7 @@
   "STS2WD-REALTA_VALOR.title": "용맹",
   "STS2WD-REALTA_VALOR.description": "대상 적에게 힘이나 방어도가 있으면 추가 효과가 발동합니다.",
   "STS2WD-ALTHEA_REFORM.title": "재편",
-  "STS2WD-ALTHEA_REFORM.description": "이번 전투 동안 원래 카드의 타입에 따라 변형합니다.\n공격 → [gold]시아르쿤[/gold]\n스킬 → [gold]를레우르흐[/gold]\n파워 → [gold]모르피엘라[/gold]\n그 외 → [gold]순수한 의지[/gold]\n대상 카드의 강화와 적용 가능한 인챈트를 계승합니다.",
+  "STS2WD-ALTHEA_REFORM.description": "이번 전투 동안 해당 카드를 특수한 전용 카드로 변형시킵니다.",
   "STS2WD-ALTHEA_CLASH.title": "격전",
   "STS2WD-ALTHEA_CLASH.description": "자신 또는 적의 체력이 절반 이하면 발동합니다.",
   "STS2WD-ALTHEA_UNFADING.title": "불실",
@@ -24,9 +24,13 @@
   "STS2WD-MERCURIUS_REENACT.title": "재연",
   "STS2WD-MERCURIUS_REENACT.description": "조건에 맞는 카드 3장 중 하나를 골라 [gold]휘발성[/gold]을 부여해 손에 추가합니다.",
   "STS2WD-MERCURIUS_FINALE.title": "결말",
-  "STS2WD-MERCURIUS_FINALE.description": "어떤 방식으로든 이 카드를 뽑을 때마다 강화됩니다. 횟수 제한이 없습니다.",
+  "STS2WD-MERCURIUS_FINALE.description": "이 카드를 뽑을 때마다 강화됩니다.",
   "STS2WD-MERCURIUS_DOMINION.title": "권능",
   "STS2WD-MERCURIUS_DOMINION.description": "손에 이 카드만 있으면 추가 효과가 발동합니다.",
   "STS2WD-MERCURIUS_SONG.title": "노래",
-  "STS2WD-MERCURIUS_SONG.description": "이 카드를 뽑으면 효과가 발동합니다."
+  "STS2WD-MERCURIUS_SONG.description": "이 카드를 뽑으면 효과가 발동합니다.",
+  "STS2WD-ERENIL_CONSECRATE.title": "축성",
+  "STS2WD-ERENIL_CONSECRATE.description": "사용 효과가 끝난 뒤 자신을 포함한 모든 축성 카드를 강화합니다. 강화 횟수에 제한이 없고 새로 생성하는 축성 카드도 이번 전투의 축성을 계승합니다.",
+  "STS2WD-ERENIL_MANA.title": "마력",
+  "STS2WD-ERENIL_MANA.description": "카드의 추가 효과를 발휘하기 위해 소모됩니다. 누적되지 않습니다."
 }

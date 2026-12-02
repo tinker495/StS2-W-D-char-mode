@@ -8,8 +8,8 @@ internal static class AltheaCardDefinitions
     {
         [AltheaCardKind.RageStrike] = new(2, CardType.Attack, CardRarity.Basic, 9, 3, 0, 0, 0, 0, 0, 0, 1, 0, "FU"),
         [AltheaCardKind.Siarcun] = new(1, CardType.Attack, CardRarity.Token, 14, 4, 0, 0, 0, 0, 1, 0, 1, 0, ""),
-        [AltheaCardKind.Lleurh] = new(1, CardType.Skill, CardRarity.Token, 0, 0, 12, 3, 0, 0, 1, 0, 1, 0, ""),
-        [AltheaCardKind.Morfiella] = new(1, CardType.Power, CardRarity.Token, 0, 0, 0, 0, 2, 1, 0, 0, 1, 0, ""),
+        [AltheaCardKind.Lleurh] = new(1, CardType.Skill, CardRarity.Token, 0, 0, 12, 3, 0, 0, 0, 0, 1, 0, "T"),
+        [AltheaCardKind.Morfiella] = new(1, CardType.Power, CardRarity.Token, 0, 0, 0, 0, 3, 2, 0, 0, 1, 0, ""),
         [AltheaCardKind.PureWill] = new(0, CardType.Skill, CardRarity.Token, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, "X"),
         [AltheaCardKind.Wraith] = new(1, CardType.Curse, CardRarity.Token, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, "EX"),
         [AltheaCardKind.RecklessStrike] = new(1, CardType.Attack, CardRarity.Common, 8, 3, 0, 0, 1, 1, 0, 0, 1, 0, ""),

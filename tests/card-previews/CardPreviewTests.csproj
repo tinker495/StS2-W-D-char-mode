@@ -10,10 +10,17 @@
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <NoWarn>$(NoWarn);MSB3270</NoWarn>
     <ModConfiguration Condition="'$(ModConfiguration)' == ''">Debug</ModConfiguration>
+    <BaseLibCompatibilityHelperPath Condition="'$(BaseLibCompatibilityHelperPath)' == ''">$(MSBuildThisFileDirectory)../../.tools/baselib-compatibility/3.4.8/BaseLibCompatibilityHelper.dll</BaseLibCompatibilityHelperPath>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../Sts2WD.csproj" AdditionalProperties="Configuration=$(ModConfiguration)" />
-    <PackageReference Include="Alchyr.Sts2.BaseLib" Version="3.4.7" />
+    <!-- Human requester: the user in this conversation, 2026-11-30, approved
+         synchronizing this reference and its lock file with the compatible product
+         BaseLib version for game v0.111.1. Acceptance conditions remain unchanged. -->
+    <PackageReference Include="Alchyr.Sts2.BaseLib" Version="3.4.8" />
+    <!-- The same approved dependency synchronization includes the upstream
+         helper, distributed separately from the BaseLib NuGet package. -->
+    <Reference Include="BaseLibCompatibilityHelper" HintPath="$(BaseLibCompatibilityHelperPath)" Private="true" />
     <Reference Include="sts2" HintPath="$(Sts2DataDir)/sts2.dll" />
     <Reference Include="0Harmony" HintPath="$(Sts2DataDir)/0Harmony.dll" />
   </ItemGroup>

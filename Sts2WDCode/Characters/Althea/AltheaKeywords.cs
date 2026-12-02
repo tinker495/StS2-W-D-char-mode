@@ -12,12 +12,12 @@ public static class AltheaKeywords
     [CustomEnum("ALTHEA_CLASH")] public static CardKeyword Clash;
 
     // With no chosen target, show base outcomes; Reform inherits the target's upgrade.
-    internal static IEnumerable<IHoverTip> ReformHoverTips() =>
-    [
-        HoverTipFactory.FromKeyword(Reform),
-        HoverTipFactory.FromCard<AltheaSiarcun>(),
-        HoverTipFactory.FromCard<AltheaLleurh>(),
-        HoverTipFactory.FromCard<AltheaMorfiella>(),
-        HoverTipFactory.FromCard<AltheaPureWill>()
-    ];
+    internal static IEnumerable<IHoverTip> ReformHoverTips(bool includePowers = true)
+    {
+        yield return HoverTipFactory.FromKeyword(Reform);
+        yield return HoverTipFactory.FromCard<AltheaSiarcun>();
+        yield return HoverTipFactory.FromCard<AltheaLleurh>();
+        if (includePowers) yield return HoverTipFactory.FromCard<AltheaMorfiella>();
+        yield return HoverTipFactory.FromCard<AltheaPureWill>();
+    }
 }

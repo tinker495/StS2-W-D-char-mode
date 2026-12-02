@@ -48,8 +48,9 @@ public abstract class AltheaCard(AltheaCardKind kind) : Sts2WDCard(
     };
     protected override string FallbackPortraitPath => Art.PortraitPath;
     internal override void ApplyPortraitAppearance(NCard card) => AltheaCardAppearance.ApplyPortrait(card, this);
-    protected override HashSet<CardTag> CanonicalTags => Kind.ToString().EndsWith("Strike", StringComparison.Ordinal)
-        || Kind == AltheaCardKind.Strike ? [CardTag.Strike] : [];
+    protected override HashSet<CardTag> CanonicalTags => Kind == AltheaCardKind.Defend ? [CardTag.Defend]
+        : Kind.ToString().EndsWith("Strike", StringComparison.Ordinal)
+            || Kind == AltheaCardKind.Strike ? [CardTag.Strike] : [];
     public override IEnumerable<CardKeyword> CanonicalKeywords
     {
         get
@@ -80,7 +81,7 @@ public abstract class AltheaCard(AltheaCardKind kind) : Sts2WDCard(
             }
             if (Kind is AltheaCardKind.RationalWill or AltheaCardKind.PathToGreatness
                 or AltheaCardKind.ResoluteWill or AltheaCardKind.Liberation or AltheaCardKind.ArchipelagoArts)
-                foreach (var tip in AltheaKeywords.ReformHoverTips())
+                foreach (var tip in AltheaKeywords.ReformHoverTips(includePowers: Kind != AltheaCardKind.PathToGreatness))
                     yield return tip;
             if (Definition.Flags.Contains('C')) yield return HoverTipFactory.FromKeyword(AltheaKeywords.Clash);
         }

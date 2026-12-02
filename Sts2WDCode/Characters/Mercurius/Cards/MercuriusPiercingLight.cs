@@ -10,9 +10,9 @@ using MegaCrit.Sts2.Core.ValueProps;
 
 namespace Sts2WD.Sts2WDCode.Characters.Mercurius;
 
-public sealed class MercuriusPiercingLight() : MercuriusCard(1, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy)
+public sealed class MercuriusPiercingLight() : MercuriusCard(2, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(7m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(16m, ValueProp.Move)];
     public override bool TryModifyEnergyCostInCombat(CardModel card, decimal originalCost, out decimal modifiedCost)
     {
         modifiedCost = originalCost;
@@ -26,5 +26,5 @@ public sealed class MercuriusPiercingLight() : MercuriusCard(1, CardType.Attack,
     {
 ArgumentNullException.ThrowIfNull(cardPlay.Target); await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, cardPlay).Targeting(cardPlay.Target).Execute(choiceContext);
     }
-    protected override void OnUpgrade() { DynamicVars.Damage.UpgradeValueBy(3m); }
+    protected override void OnUpgrade() { DynamicVars.Damage.UpgradeValueBy(4m); }
 }

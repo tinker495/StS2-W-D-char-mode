@@ -23,5 +23,5 @@ ArgumentNullException.ThrowIfNull(cardPlay.Target); await DamageCmd.Attack(Dynam
         foreach (var enemy in CombatState!.HittableEnemies.Where(enemy => enemy != cardPlay.Target).ToList())
             await PowerCmd.Apply<WeakPower>(choiceContext, enemy, DynamicVars.Weak.BaseValue, Owner.Creature, this);
     }
-    protected override void OnUpgrade() { DynamicVars.Damage.UpgradeValueBy(2m); DynamicVars.Vulnerable.UpgradeValueBy(1m); DynamicVars.Weak.UpgradeValueBy(1m); }
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(4m);
 }

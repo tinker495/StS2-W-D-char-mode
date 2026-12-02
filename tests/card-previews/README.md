@@ -26,8 +26,9 @@
 | 망혼의 타격, 선조의 한, 불퇴의 저주, 속삭이는 원혼, 모여드는 혼, 망념의 그릇, 영혼 장막 | 망령 | 생성 카드의 강화와 무관하게 기본 망령 |
 | 육중한 타격, 광기의 업, 빛바랜 문장 | 각각 의심, 수치, 어리석음 | 기본 원작 카드 |
 | 전사의 타격 | 시아르쿤 한 장 | 기본은 시아르쿤, 강화는 시아르쿤+ |
-| 찰나의 평정, 위업의 길, 이성의 의지, 해방, 군도의 무예 | 재편 결과 4종 | 대상 선택 전에는 기본 카드 |
-| `AltheaPathToGreatnessPower`, `AltheaArchipelagoArtsPower`, `AltheaReformEchoPower` | 재편 결과 4종 | 대상 선택 전에는 기본 카드 |
+| 찰나의 평정, 이성의 의지, 해방, 군도의 무예 | 재편 결과 4종 | 대상 선택 전에는 기본 카드 |
+| 위업의 길, `AltheaPathToGreatnessPower` | 시아르쿤, 를레우르흐, 순수한 의지 | 사용한 파워는 전투에서 제거되므로 모르피엘라는 제외하며, 대상 선택 전에는 기본 카드 |
+| `AltheaArchipelagoArtsPower`, `AltheaReformEchoPower` | 재편 결과 4종 | 대상 선택 전에는 기본 카드 |
 | `RealtaArcaneShock`, `RealtaSnatch`, `RealtaFathersAdvice`, `RealtaFathersAdvicePower`, `RealtaBronzeWatchdog`, `RealtaKuu` | 강철의 수호자 | 기본 카드 |
 | 망령, 재편 결과 4종, 강철의 수호자 | 추가 카드 미리보기 없음 | 자신의 설명에서 다시 자신을 참조하지 않음 |
 

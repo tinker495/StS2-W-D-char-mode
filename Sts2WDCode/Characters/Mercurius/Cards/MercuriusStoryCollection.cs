@@ -9,7 +9,6 @@ namespace Sts2WD.Sts2WDCode.Characters.Mercurius;
 
 public sealed class MercuriusStoryCollection() : MercuriusCard(1, CardType.Power, CardRarity.Uncommon, TargetType.Self)
 {
-    public override bool CanBeGeneratedInCombat => false;
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         [HoverTipFactory.FromKeyword(MercuriusKeywords.Reenact), HoverTipFactory.FromKeyword(CardKeyword.Ethereal)];
     public override string PortraitPath => ModelDb.Card<Discovery>().PortraitPath;
@@ -18,8 +17,8 @@ public sealed class MercuriusStoryCollection() : MercuriusCard(1, CardType.Power
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        await PowerCmd.Apply<MercuriusStoryCollectionPower>(choiceContext, Owner.Creature, 1, Owner.Creature, this);
+        var power = await PowerCmd.Apply<MercuriusStoryCollectionPower>(choiceContext, Owner.Creature, 1, Owner.Creature, this);
+        if (power is not null && IsUpgraded) power.UpgradeReenactedCards = true;
     }
 
-    protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }
