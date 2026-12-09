@@ -83,3 +83,20 @@ Git can create rewritten commits before a failed final check; the check prevents
 ## Shared Deployment Records
 
 [Deployment status](/docs/deployment-status.md) owns cross-character game installation records and the verification performed for each installation. State the environment and verification scope for each deployment. Keep standalone packaging and trial results in the task report. Character asset guides own their runtime file mappings and link to the shared record.
+
+## GitHub CLI
+
+Issues, PRs, and CI queries target `tinker495/StS2-W-D-char-mode`.
+
+- Run from the repository root. If `gh` is not on `PATH`, use `& ./.tools/gh/bin/gh.exe` in PowerShell.
+- Pass `--repo tinker495/StS2-W-D-char-mode` for issue, label, and PR commands.
+- Use the existing `gh` login, Git Credential Manager credentials on this PC, or the process environment variable `GH_TOKEN`. Pass tokens only within the process; never print them or save them to files.
+- Write multiline bodies to a temporary UTF-8 file and pass `--body-file <path>`.
+- Write human-facing issue, PR, and review content in Korean per [AGENTS.md](/AGENTS.md), keeping CLI arguments and identifiers unchanged.
+
+## Spec Review
+
+- Treat explicit user requirements and corrections as spec evidence, even when no separate spec file exists. Read the original issue or design document for context, and carry the user's newer settled decisions into the review when older documents disagree.
+- Use [GLOSSARY.md](/GLOSSARY.md) for project domain terminology and [docs/adr/](/docs/adr/) for design decisions. When a proposal conflicts with an existing ADR, identify that ADR and explain the conflict.
+- When reviewing named base-game effects, apply [ADR-0001](/docs/adr/0001-reuse-base-game-effects.md) to the effect name, original type, and described behavior. Include source evidence identifying the original type, member, version, and behavior; check for contradictions within the requirements as well as between the requirements and implementation.
+- Include these sources and settled decisions in any delegated spec review so the reviewer can distinguish an unresolved conflict from a choice the user has already made.

@@ -49,7 +49,7 @@ Rig checks retain their `*.stdout.log`, `*.stderr.log`, `*.engine.log`, and `*.e
 
 For `Failed to read the root certificate store` or explicit access denial, retry once through the tool's escalation mechanism and mark the new run `escalated`. Keep both runs for comparison.
 
-If the retry fails, hold installation of that failed output and continue safe diagnosis within the authorized task. Compare the actual error between attempts, narrow the failing command, and use the `diagnosing-bugs` workflow. A changed error needs a new hypothesis, not repeated blind retries. Leave system execution policy and certificate settings unchanged.
+If the retry fails, hold installation of that failed output and continue safe diagnosis within the authorized task. Compare the actual error between attempts, narrow the failing command, and follow evidence-based investigation (Han's `investigate` skill). A changed error needs a new hypothesis, not repeated blind retries. Leave system execution policy and certificate settings unchanged.
 
 Once diagnosis or a fix produces a successful full workflow, continue the authorized installation. Ask for input only when a concrete missing decision or permission blocks further progress.
 

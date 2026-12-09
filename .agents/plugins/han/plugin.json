@@ -1,0 +1,17 @@
+{
+  "name": "han",
+  "displayName": "Han (Test Double)",
+  "version": "5.5.0",
+  "description": "Test Double's Han default suite for solo and small-team product engineers: communication, core specialist agents, documentation, research, planning, coding, GitHub, and reporting skills.",
+  "author": {
+    "name": "Test Double",
+    "url": "https://testdouble.com"
+  },
+  "homepage": "https://github.com/testdouble/han",
+  "repository": "https://github.com/testdouble/han",
+  "suggestedPrompts": [
+    "Run /project-discovery to analyze this repository",
+    "Use /code-review on the current branch changes",
+    "Use /plan-a-feature to specify and plan a new feature"
+  ]
+}

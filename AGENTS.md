@@ -35,18 +35,17 @@ Read the matching single source of truth before acting. Formatting, linting, and
 
 | When your task involves | Read |
 |---|---|
-| Implementation, asset delivery, or opening/updating a PR | [Complete Requested Work](docs/agents/workflow.md#complete-requested-work) and [PR skill](.agents/skills/pr/SKILL.md) |
+| Implementation, asset delivery, or opening/updating a PR | [Complete Requested Work](docs/agents/workflow.md#complete-requested-work) and [update-pr-description](.agents/plugins/han/skills/update-pr-description/SKILL.md) |
 | Repository exploration, design interviews, rebasing, temporary observations, skills, or deployment records | [Repository workflow](docs/agents/workflow.md) |
-| Domain terms, ADRs, or starting code exploration | [Domain docs](docs/agents/domain.md) (`GLOSSARY.md`, `docs/adr/`) |
+| Domain terms, ADRs, or starting code exploration | [GLOSSARY.md](GLOSSARY.md) and [docs/adr/](docs/adr/) |
 | Code changes, standards review, or architectural review | [CODING_STANDARDS.md](CODING_STANDARDS.md) and [architecture criteria](docs/conventions/review/architecture.md) |
-| Spec review | [Spec review](docs/agents/domain.md#spec-review) (includes base-game source comparison) |
+| Spec review | [Spec review](docs/agents/workflow.md#spec-review) (includes base-game source comparison) |
 | Gameplay, model, UI, localization, or resource behavior | [Native StS2 integration](docs/conventions/native/features.md) (reuse native APIs first) |
 | Character types, paths, anatomical `_l`/`_r` rig names, or renames | [Character naming and layout](docs/conventions/characters/naming.md) |
 | Character or visual-owner guides | [Topic-based character guides](docs/conventions/documentation/character-guides.md) |
 | Character artwork requests, including creating or applying rest-site illustrations (휴식 일러스트, 휴식처, 모닥불), art direction, image prompts, or packaged card texture inspection | [character-asset-pipeline](.agents/skills/character-asset-pipeline/SKILL.md) (open only the requested route), [ARTS.md](ARTS.md), and [character guides](docs/conventions/documentation/character-guides.md) |
 | Install package, PCK contents, `.import` texture compression tiers, or Release/Debug bundle | [Install package and PCK minimization](docs/conventions/packaging/install-package.md) |
-| GitHub issues, PRs, or CI queries (`gh` is off PATH) | [Issue tracker](docs/agents/issue-tracker.md) before the first `gh` call |
-| Issue classification or label changes | [Triage labels](docs/agents/triage-labels.md) |
+| GitHub issues, PRs, or CI queries (`gh` is off PATH) | [GitHub CLI](docs/agents/workflow.md#github-cli) before the first `gh` call |
 | Local rig-c authoring, rendering, or verification | [Local Rig-C Toolchain](docs/agents/rig-c-local.md) |
 
 ### Card Reference Previews
