@@ -32,6 +32,7 @@ internal static class AltheaRules
         internal readonly HashSet<CardModel> Pending = [];
         internal readonly Dictionary<CardModel, CardModel[]> Neighbours = [];
         internal readonly HashSet<PowerModel> EnemyEffects = [];
+        internal readonly List<CardModel> UnfadingAfterFlush = [];
     }
     private static readonly ConditionalWeakTable<PlayerCombatState, State> States = new();
     internal static State For(Player player) => States.GetValue(player.PlayerCombatState!, _ => new State());
@@ -56,7 +57,8 @@ internal static class AltheaRules
     internal static int HarmfulCount(Player player) => player.Creature.Powers.Where(p =>
         IsHarmful(p, For(player).EnemyEffects.Contains(p)))
         .Select(p => p.Id).Distinct().Count();
-    internal static async Task Unfading(PlayerChoiceContext context, CardModel source, bool exhausted = false)
+    internal static async Task Unfading(PlayerChoiceContext context, CardModel source, bool exhausted = false,
+        bool causedByEthereal = false)
     {
         if (!source.Keywords.Contains(AltheaKeywords.Unfading) || source.Owner.Creature.CombatState is not { } combat
             || CombatManager.Instance.IsOverOrEnding) return;
@@ -72,7 +74,19 @@ internal static class AltheaRules
         copy.DeckVersion = original;
         // The real new upgrade belongs to the returning card, so relic rewards survive.
         if (growingBlade && exhausted && copy.IsUpgradable) CardCmd.Upgrade(copy);
-        await CardPileCmd.AddGeneratedCardToCombat(copy, PileType.Hand, source.Owner);
+        // Ethereal resolves before hand cleanup; returning now would discard the copy again.
+        if (causedByEthereal) For(source.Owner).UnfadingAfterFlush.Add(copy);
+        else await CardPileCmd.AddGeneratedCardToCombat(copy, PileType.Hand, source.Owner);
+    }
+
+    internal static async Task ReturnUnfadingAfterFlush(PlayerChoiceContext context, Player player)
+    {
+        var pending = For(player).UnfadingAfterFlush;
+        var cards = pending.ToArray();
+        pending.Clear();
+        if (CombatManager.Instance.IsOverOrEnding) return;
+        foreach (var card in cards)
+            await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Hand, player);
     }
 
     internal static decimal DisplayDamage(CardModel card)

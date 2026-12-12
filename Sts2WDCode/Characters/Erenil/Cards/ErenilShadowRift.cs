@@ -15,7 +15,7 @@ namespace Sts2WD.Sts2WDCode.Characters.Erenil;
 
 public sealed class ErenilShadowRift() : ErenilCard(2, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(16m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(18m, ValueProp.Move)];
     protected override IEnumerable<IHoverTip> ExtraHoverTips => base.ExtraHoverTips.Append(HoverTipFactory.FromPower<ErenilShadowRiftPower>());
     protected override async Task Play(PlayerChoiceContext context, CardPlay play, bool empowered)
     {

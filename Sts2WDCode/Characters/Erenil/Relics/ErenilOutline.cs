@@ -9,7 +9,7 @@ public sealed class ErenilOutline : ErenilRelic
 {
     private bool _used;
     public override RelicRarity Rarity => RelicRarity.Uncommon;
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(ErenilKeywords.Consecrate)];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => ErenilPrayerCommand.HoverTips;
     public override Task BeforeCombatStart()
     {
         _used = false;
@@ -20,6 +20,6 @@ public sealed class ErenilOutline : ErenilRelic
         if (player != Owner || _used || Owner.PlayerCombatState!.TurnNumber != 1) return;
         _used = true;
         Flash();
-        await ErenilConsecrationCommand.Consecrate(context, Owner);
+        await ErenilPrayerCommand.Pray(context, Owner);
     }
 }

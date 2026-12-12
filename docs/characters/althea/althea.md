@@ -102,6 +102,8 @@ In installed StS2 v0.111.1 (`cc1f9462`), `DefendIronclad.CanonicalTags` includes
 
 ## Wraith turn-end integration (agent reference)
 
+The same v0.111.1 exhaustion-before-flush order applies to Unfading returns. `AltheaCard.AfterCardExhausted` forwards exhaustion of that card, including `causedByEthereal`, to `AltheaRules.Unfading`. The native card hook, rather than an Althea-character subscription, owns this behavior so a Reenacted Undying Rage still returns when played by Mercurius. The copy and Cursed Blade Fate's upgrade are resolved at exhaustion, while Ethereal-triggered copies wait in the owner's `PlayerCombatState` bookkeeping until `AltheaCard.AfterFlush` delivers them. The queue is cleared before delivery, so multiple card hooks or repeated flush callbacks cannot duplicate cards; resetting combat state drops the old queue. Ordinary exhaustion and transformation still return their copies immediately. Native generated-card hooks and hand limits remain in `CardPileCmd.AddGeneratedCardToCombat`.
+
 In installed v0.111.1 (`cc1f9462`), `CombatManager.DoTurnEnd` exhausts Ethereal cards before `FlushPlayerHand` discards the hand. Drawing immediately from that exhaustion therefore sends the new card into Discard during the same turn end. `AltheaWraith` records Ethereal-triggered draws and resolves them through native `AfterFlush`; ordinary exhaustion still draws immediately. The pending count belongs to the card and its owner's turn, is cleared before resolution, and is reset by `DeepCloneFields` so copies cannot duplicate queued draws. The card owns both hooks, preserving behavior when another character receives a Wraith. Draw prevention and hand limits still use native `CardPileCmd.Draw`.
 
 ## 원작 엔진 제약 (Self-Reform)

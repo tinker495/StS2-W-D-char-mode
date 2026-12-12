@@ -12,7 +12,7 @@ namespace Sts2WD.Sts2WDCode.Characters.Mercurius;
 
 public sealed class MercuriusShiningSoul() : MercuriusCard(1, CardType.Skill, CardRarity.Common, TargetType.Self)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(7m, ValueProp.Move), new RepeatVar(2)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(8m, ValueProp.Move), new RepeatVar(2)];
     public override bool GainsBlock => true;
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(MercuriusKeywords.Dominion)];
 
@@ -21,5 +21,5 @@ public sealed class MercuriusShiningSoul() : MercuriusCard(1, CardType.Skill, Ca
         int repeats = MercuriusCardEffects.HasDominion(this) ? DynamicVars.Repeat.IntValue : 1;
         for (int i = 0; i < repeats; i++) await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
     }
-    protected override void OnUpgrade() { DynamicVars.Block.UpgradeValueBy(2m); DynamicVars.Repeat.UpgradeValueBy(1m); }
+    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3m);
 }

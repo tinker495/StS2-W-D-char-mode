@@ -48,6 +48,8 @@ Native v0.111.1 `NEnergyCounter.OnHovered` shows only its private `_hoverTip`; i
 
 ## 설명과 선택 화면 연동
 
+Shadow Curtain creates its copy while its original is still executing, before native `OnPlayWrapper` cleans up the original's energy modifiers. On v0.111.1, `SkillPotion.OnUse` calls `SetToFreeThisTurn`, which uses `CardEnergyCost.SetThisTurnOrUntilPlayed`; Mummified Hand's one-use reduction also expires when played. Call native `AfterCardPlayedCleanup` on the new Shadow Curtain copy so these already-consumed discounts cannot propagate to further copies. Preserve combat-duration costs, upgrades, enchantments and other cloned state. The original still receives its normal native cleanup; no cost-reset patch is added.
+
 ### Native numeric previews (v0.111.1)
 
 `CardModel.UpdateDynamicVarPreview` already runs native `BlockVar` and `DamageVar.UpdateCardPreview` hooks for cards in the hand/play pile. A plain `{Block}`/`{Damage}` conversion reads the base value; `{Block:diff()}`/`{Damage:diff()}` selects the preview and native difference colors. Erenil descriptions use the latter rather than changing Frail, Vigor or other native modifiers.

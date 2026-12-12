@@ -26,9 +26,13 @@
 - 관통하는 빛은 비용 2, 피해 16(20)이며 권능 조건을 만족하면 비용이 0이 된다.
 - 불협화음의 속삭임은 휘발성, 피해 6(10), 대상에게 취약 1과 다른 모든 적에게 약화 1을 부여한다. 강화해도 두 디버프 수치는 증가하지 않는다.
 - 퇴고는 환영 대역을 고대의 이빨로 교체해 얻는 스킬이다. 보존, 비용 1(0), 방어도 7(10)이며 지난 내 차례에 사용한 카드를 재연한다. 원작 `HappenedLastPlayerTurn`으로 직전 자신의 차례를 구분하며, 재연의 후보 제한과 선택 규칙을 따른다.
-- 역사의 기록은 먼지쌓인 책으로 얻는 비용 1(0)의 고대 파워다. 전투 승리 후 그 전투에 직접 사용한 다른 색의 카드를 재연하여 영구 덱에 추가하며, 강화된 파워는 강화된 카드를 지급한다. 획득한 카드의 휘발성도 저장·불러오기 후 유지한다.
+- 역사의 기록은 먼지쌓인 책으로 얻는 비용 1(0)의 고대 파워다. 전투 종료 시 그 전투에 사용한 다른 색의 카드를 재연하여 영구 덱에 추가하며, 자동 사용도 포함한다. 강화된 파워는 강화된 카드를 지급한다. 획득한 카드의 휘발성도 저장·불러오기 후 유지한다.
 
 고대 카드는 일반 보상에 등장하지 않는다. 고대의 이빨 연동은 원작 `ArchaicTooth.TranscendenceUpgrades`의 고정 사전에 교체 쌍만 추가하며, 선택·강화·교체는 원작 흐름을 따른다.
+
+### Dusty Tome reward integration (agent reference)
+
+In v0.111.1 (`cc1f9462`), `DustyTome.SetupForPlayer` otherwise randomly samples unlocked Ancient cards other than `ArchaicTooth.TranscendenceCards`. It does not check `CanBeGeneratedByModifiers`, so Mercurius's Embracing-Flute-exclusive Verdant Dragon Advent can be selected despite that flag. BaseLib 3.4.8 supplies `ITomeCard` and `DustyTomePatch`: the registered card's default `TomeCharacter` resolves its owner through the card pool, and BaseLib assigns the native `AncientCard` property for that character. `MercuriusHistoricalRecord` implements `ITomeCard` as Mercurius's sole registered target. Native description variables, upgraded previews, save data and `AfterObtained` upgrade/deck insertion remain in charge; no mod-owned Harmony patch is required. Other characters retain native selection, and Embracing Flute still grants Verdant Dragon Advent. Existing saved selections and cards already obtained are not rewritten.
 
 ## 조율
 
@@ -75,10 +79,10 @@
 - **유아독존 / 환영 복제:** 유아독존은 멀티 전용이며 다른 플레이어가 생성한 카드만 중첩 수만큼 복사한다. 강화·비용 변경·인챈트를 계승하고 휘발성을 추가하며 영구 덱 원본과 연결하지 않고, 유아독존 복사본이 다른 유아독존을 연쇄 발동시키지 않는다. 환영 복제는 플레이어 턴·적 턴 각각 소유자가 실제로 처음 사용하는 카드의 휘발성 복사본을 중첩 수만큼 손에 추가한다(자동 사용 포함, 강화·비용·인챈트 계승, 영구 덱 미연결, 같은 카드 반복 사용 시 첫 사용만 집계, 턴 중 두 번째 사용 이후 부여해도 첫 사용 조건 미재시작).
 - **광란의 노래:** 모든 적의 현재 공격 의도 피해를 다단 합산한다(비공격 적 0). 노래 소유자를 대상으로 한 피해 수정 기준으로 계산하며 멀티 플레이어 수로 중복 곱하지 않는다. 기본은 무작위 적 1명, 강화는 모든 적이 합계만큼 체력을 잃으며 방어도·힘·약화 등 일반 공격 피해 수정의 영향을 다시 받지 않는다.
 - **치유의 손 / 선택하는 운명 / 사자와의 대화 / 손 안의 운명:** 치유의 손은 체력 회복 카드가 아니며 휘발성 부여만 수행한다(기본 1장, 강화 시 0장 이상 원하는 장수). 선택하는 운명은 처음 뽑은 카드와 다른 타입을 처음 뽑은 시점에 종료하며 그 카드도 손에 남기고, 더 뽑을 수 없으면 종료한다(강화 시 소멸 제거). 사자와의 대화는 소멸 더미에서 X(강화 X+1)장을 선택해 뽑을 더미 맨 위로 옮기며 원작 Chemical X 등 X 수정을 적용한다(0장이면 선택창 미표시). 손 안의 운명은 뽑은 카드의 현재 표시 비용만큼 에너지를 얻고 X 비용과 음수 비용은 0으로 센다.
-- **손기술 / 밑장빼기 / 카운팅 / 으뜸패:** 손기술은 손의 카드 1(2)장을 뽑을 더미 맨 아래에 놓고 1(2)장을 뽑는다(버리기·셔플 아님). 밑장빼기는 실제 드로우를 수행하므로 노래·드로우 기록·드로우 금지가 적용된다. 카운팅은 손 전체를 아래에 놓고 놓은 장수만큼 뽑는다(밑장빼기·카운팅 모두 기본 소멸·강화 시 소멸 제거). 으뜸패는 손의 1장을 남기고 나머지 손의 카드를 뽑을 더미에 섞는다(버린 더미 미합산, 실제 셔플 효과·새김 발동).
+- **손기술 / 밑장빼기 / 카운팅 / 으뜸패:** 손기술은 손의 카드 1(2)장을 뽑을 더미 맨 아래에 놓고 1(2)장을 뽑는다(버리기·셔플 아님). 밑장빼기는 실제 드로우를 수행하므로 노래·드로우 기록·드로우 금지가 적용된다. 카운팅은 손 전체를 아래에 놓고 놓은 장수만큼 뽑는다(밑장빼기·카운팅 모두 기본 소멸·강화 시 소멸 제거). 으뜸패는 비용 0(0)이며 기본 소멸·강화 시 소멸 제거다. 손의 카드 1장을 이번 턴 동안 무료로 사용하도록 남기고, 다른 모든 카드를 뽑을 더미에 섞는다(버린 더미 미합산, 실제 셔플 효과·새김 발동).
 - **정신의 창 / 메아리치는 노래 / 권능의 말:** 정신의 창은 원작 공격 실행 후 방어도를 뚫고 실제 체력에 준 피해(`UnblockedDamage`)만큼 추가 비공격 체력 손실을 준다. 메아리치는 노래는 소유자·턴 단위 2배 누적 배율(1배·2배·4배…)을 같은 이름의 모든 카드가 공유하며 턴 종료 시 초기화한다(표현 가능한 정수 피해 범위). 권능의 말은 공격 후 살아 있는 대상의 현재 HP가 100 이하일 때만 원작 기절을 적용한다.
 - **신비의 비밀 / 운명의 종점 / 점복:** 신비의 비밀은 드로우한 카드가 휘발성이면 원작 자동 사용 경로를 호출하되 사용할 수 없는 카드를 강제 실행하지 않는다. 운명의 종점은 매 반복마다 무작위 적을 다시 고르고 실제 뽑은 카드가 휘발성일 때만 반복한다(뽑을 수 없으면 종료). 점복은 뽑은 시점의 휘발성 여부를 보관해 소멸 후 에너지를 지급한다.
-- **무형의 날개 / 오리무중 / 무한의 음색 / 안식의 노래:** 무형의 날개는 사용 시작 시 마지막 손패 여부를 보관해 다른 사용 후 드로우 훅 순서의 영향을 받지 않는다. 오리무중은 휘발성 소멸 처리 전에 손을 확인한다. 무한의 음색은 강화 시 선천성을 얻는다. 안식의 노래는 멀티 전용으로 모든 살아 있는 플레이어에게 원작 재생을 부여하며, 반복 회복 효과이므로 일반 전투 생성 후보에서 제외한다.
+- **무형의 날개 / 오리무중 / 무한의 음색 / 안식의 노래:** 무형의 날개는 사용 시작 시 마지막 손패 여부를 보관해 다른 사용 후 드로우 훅 순서의 영향을 받지 않는다. 오리무중은 휘발성 소멸 처리 전에 손을 확인한다. 무한의 음색은 휘발성 카드가 소멸할 때마다 다음 턴 시작 시 드로우를 1장 예약하며, 강화 시 선천성을 얻는다. 안식의 노래는 멀티 전용으로 모든 살아 있는 플레이어에게 원작 재생을 부여하며, 반복 회복 효과이므로 일반 전투 생성 후보에서 제외한다.
 - **이야기 수집가:** 비용 1의 고급 파워이며 강화해도 비용은 유지한다. 재연 시 제시된 후보를 모두 얻는다. 기본은 원래 재연 효과의 강화 여부를 따르고, 강화된 이야기 수집가는 후보도 강화한다. 중첩으로 지급 장수를 곱하지 않으며, 기본·강화본을 함께 사용하면 강화 효과를 유지한다. 후보가 3종보다 적으면 있는 후보만 얻는다. 일시적 전투 이득으로 바뀌었으므로 일반 전투 생성에서 제외하지 않는다.
 - **영구 이득 파워 (역사의 기록·새겨진 기억·여행의 추억):** 세 파워 모두 영구 이득 카드이므로 일반 전투 생성 후보에서 제외한다.
   - **역사의 기록:** 자신이 직접 사용한 다른 색 카드만 세고 자동 사용은 제외하며, 파워를 내기 전의 전투 사용 기록도 포함한다. 강화된 파워를 사용한 횟수만큼 강화된 카드를 얻는다. 기본·강화 중첩이 섞이면 강화 선택을 먼저 처리하고 나머지는 미강화로 얻는다. 모든 결과는 휘발성을 가진다. 이야기 수집가가 있으면 이 영구 재연에도 모두 획득·강화 효과를 적용한다.
@@ -114,6 +118,10 @@
   - `CardPileCmd.Draw`를 거쳐야 드로우 기록·노래·금지가 함께 작동한다. 밑장 드로우는 드로우가 금지되거나 손이 가득 찬 경우 순서를 바꾸지 않고, 유효할 때만 맨 아래 카드를 맨 위로 옮긴 뒤 원작 드로우 명령을 호출한다.
   - v0.111.1(`cc1f9462`)의 `CardPileCmd.DrawInternal`은 매 카드마다 `Hook.AfterCardDrawn`을 기다리며, 드로우 묶음이 끝난 뒤의 모델 훅은 없다. 영감의 노래 내부의 `DrawCompletionPatch`는 공통 `Draw(context, decimal, player, fromHandDraw)` 경로만 감싸고 플레이어별 진행 깊이와 해당 노래의 강화 횟수를 보관한다. 가장 바깥 호출이 완료되면 상태를 제거하고 강화하므로 원작의 카드 이동·드로우 기록·다른 노래의 즉시 효과를 유지한다. 예외 시 대기 효과는 폐기하고 진행 상태를 정리한다.
   - 결말은 카드 자신의 `AfterCardDrawn`에서 `card == this`일 때 `CardCmd.Upgrade`를 실행하므로 밑장 드로우를 포함한 모든 실제 드로우에서 동일하게 동작한다.
+
+## Words of Souls turn-end integration (agent reference)
+
+In v0.111.1 (`cc1f9462`), `CombatManager.DoTurnEnd` exhausts Ethereal cards before `FlushPlayerHand` discards the hand. `MercuriusWordsOfSouls.AfterCardExhausted` therefore records a return for the owner's current turn when `causedByEthereal` is true. Native `AfterFlush` clears the pending state before moving the same card from Discard to Hand. Ordinary exhaustion of an Ethereal card still returns it immediately. The pending return is cleared by `DeepCloneFields`, so a cloned card cannot inherit another card's scheduled return. Native `CardPileCmd.Add` retains the usual hand-limit and card-movement hooks; no turn-end engine patch is needed.
 
 ## 식별자와 저장 호환성
 

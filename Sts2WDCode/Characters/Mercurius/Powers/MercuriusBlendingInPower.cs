@@ -13,6 +13,6 @@ public sealed class MercuriusBlendingInPower : MercuriusPower, MercuriusIllusion
 {
     public async Task AfterIllusionLost(PlayerChoiceContext context, int amount)
     {
-        await CardPileCmd.Draw(context, amount * Amount, Owner.Player!);
+        await CardPileCmd.Draw(context, Amount, Owner.Player!);
     }
 }

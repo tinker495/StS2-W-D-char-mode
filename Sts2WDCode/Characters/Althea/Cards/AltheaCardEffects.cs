@@ -94,7 +94,7 @@ internal static class AltheaCardEffects
                     await CardCmd.Exhaust(context, other);
                 await CardPileCmd.Draw(context, count, owner); break;
             case AltheaCardKind.SelfDiscipline:
-                await Block(piles.ExhaustPile.Cards.Count + (card.IsUpgraded ? piles.DiscardPile.Cards.Count : 0)); break;
+                await Block(piles.DrawPile.Cards.Count + (card.IsUpgraded ? piles.ExhaustPile.Cards.Count : 0)); break;
             case AltheaCardKind.RisingMadness:
                 var drawn = (await CardPileCmd.Draw(context, count, owner)).ToList();
                 foreach (var other in drawn.Where(c => c.Type != CardType.Attack && c.Pile?.Type == PileType.Hand)) await CardCmd.Exhaust(context, other);
@@ -234,8 +234,8 @@ internal static class AltheaCardEffects
             case AltheaCardKind.SeaParting: await Attack(all: true); break;
             case AltheaCardKind.CurseDominion:
                 var curses = combat.Players.Where(p => p != owner && p.PlayerCombatState != null)
-                    .SelectMany(p => new[] { p.PlayerCombatState!.Hand, p.PlayerCombatState.DrawPile, p.PlayerCombatState.DiscardPile })
-                    .SelectMany(pile => pile.Cards).Where(AltheaRules.IsCurse).ToList();
+                    .SelectMany(p => p.PlayerCombatState!.AllCards)
+                    .Where(c => c.Pile?.IsCombatPile == true && AltheaRules.IsCurse(c)).ToList();
                 foreach (var curse in curses) await AltheaReformLifecycle.TakeCombatCard(curse, owner);
                 break;
             case AltheaCardKind.FinalBlow: await Attack(); break;

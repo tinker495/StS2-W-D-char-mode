@@ -14,7 +14,7 @@ This index routes file mappings, current application status and native integrati
 | Relic icons | [Deliveries, API and filenames](relics-assets.md) | [Relic art](relics-art.md) |
 | Power icons and display titles | [Presentation and API](powers-assets.md), [filename table](powers-inventory.md) | [Power art](powers-art.md) |
 
-The card inventory covers 81 design cards. The separate basic models use a dedicated Strike portrait and the native Defend portrait. The relic set has five models. The power set has 24 mod-supplied icons for 21 custom and three native powers. ForgeHeat uses native art. See [deployment status](/docs/deployment-status.md) for local installation scope.
+The card inventory covers 81 design cards. The separate basic models use a dedicated Strike portrait and the native Defend portrait. The relic set has five models. The power set has 23 mod-supplied icons for 21 custom and two native powers. ForgeHeat and the shared Flame Barrier effect use native art. See [deployment status](/docs/deployment-status.md) for local installation scope.
 
 ## Shared References
 
