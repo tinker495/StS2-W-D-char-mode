@@ -26,7 +26,7 @@ public sealed class Aselige : CustomAncientModel
     protected override OptionPools MakeOptionPools => new(MakePool(Enum.GetValues<AseligeGift>().Select(Gift).ToArray()));
 
     public override IEnumerable<EventOption> AllPossibleOptions => Enum.GetValues<AseligeGift>()
-        .Select(gift => RelicOption(Gift(gift).ToMutable()));
+        .Select(gift => this.RelicOptionCompatibility(Gift(gift).ToMutable()));
 
     protected override IReadOnlyList<EventOption> GenerateInitialOptions()
     {
@@ -56,7 +56,7 @@ public sealed class Aselige : CustomAncientModel
             foreach (var option in pool)
             {
                 roll -= option.Weight;
-                if (roll < 0) return RelicOption(Gift(option.Gift).ToMutable());
+                if (roll < 0) return this.RelicOptionCompatibility(Gift(option.Gift).ToMutable());
             }
             throw new InvalidOperationException("Empty Aselige gift pool.");
         }).ToArray();

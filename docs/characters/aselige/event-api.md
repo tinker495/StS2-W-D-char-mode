@@ -6,6 +6,8 @@ AseligeRelics owns the 14 concrete effects and save properties. Shining Leaf is 
 
 In StS2 v0.115.0 (`5b7e59a8`), `Neow.GenerateInitialOptions` checks for an active `BlitzRunModel` before modifiers and relics. Aselige uses the same precedence and calls `BlitzRunModel.GiveNeowRewards(Player)` so the game owns card generation, selection and history. The minimum game version v0.111.1 (`cc1f9462`) lacks both `IRunState.RunModels` and `BlitzRunModel`, so Aselige resolves those members at runtime. Modifier choices follow the reward. Finishing with `SetEventFinished` keeps non-relic choices out of `AncientChoices`.
 
+BaseLib 3.4.8's `RelicOptionCompatibility` selects the available `AncientEventModel.RelicOption` overload. Both the compendium and normal encounters need this binding because the native overload with a third `customDonePage` argument is absent in v0.115.0.
+
 `AseligeLifeSource` skips map regeneration in Blitz because advancement depends on `BlitzActMap`. It wraps only `StandardActMap`, `SpoilsActMap` and `GoldenPathActMap` to preserve specialized map types.
 
 Native `AncientEventModel` in v0.111.1 has no `ConfigureBackgroundScene` extension point. BaseLib mounts `CustomScenePath` through its existing ancient scene flow. The scene-owned script `/Sts2WD/scenes/ancients/aselige_background.gd` compensates for `NAncientBgContainer`'s aspect-dependent scale and offset. It projects layout corners through the inverse parent transform on tree entry and deferred Window resize, and disconnects on tree exit. This preserves fullscreen composition without patching native UI methods or capturing model/run state on the persistent Window.
