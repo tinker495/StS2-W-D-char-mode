@@ -31,6 +31,21 @@ public sealed class Aselige : CustomAncientModel
     protected override IReadOnlyList<EventOption> GenerateInitialOptions()
     {
         var owner = RequireOwner();
+        if (AseligeRules.IsBlitz(owner.RunState))
+        {
+            // EventModel.OptionKey derives the key from the class name and drops BaseLib's STS2WD- prefix.
+            return
+            [
+                new EventOption(
+                    this,
+                    OnBlitzOptionSelected,
+                    L10NLookup($"{Id.Entry}.pages.INITIAL.options.BLITZ.title"),
+                    L10NLookup($"{Id.Entry}.pages.INITIAL.options.BLITZ.description"),
+                    "BLITZ",
+                    Array.Empty<IHoverTip>())
+            ];
+        }
+
         if (owner.RunState.Modifiers.Count > 0)
             return GenerateNeowModifiers(owner);
 
@@ -50,6 +65,18 @@ public sealed class Aselige : CustomAncientModel
     protected override AncientDialogueSet DefineDialogues() => AseligeDialogues.CreateSet();
 
     private Player RequireOwner() => Owner ?? throw new InvalidOperationException("Aselige options require an owner.");
+
+    private async Task OnBlitzOptionSelected()
+    {
+        var owner = RequireOwner();
+        await AseligeRules.GiveNeowRewards(owner);
+        var modifiers = GenerateNeowModifiers(owner);
+        if (modifiers.Count > 0)
+            SetEventState(InitialDescription, modifiers);
+        else
+            // Done() would also record the card selection as an Ancient relic choice.
+            SetEventFinished(L10NLookup($"{Id.Entry}.pages.BLITZ_DONE.description"));
+    }
 
     private IReadOnlyList<EventOption> GenerateNeowModifiers(Player owner)
     {

@@ -1,6 +1,8 @@
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Acts;
 using MegaCrit.Sts2.Core.Models.Characters;
+using MegaCrit.Sts2.Core.Runs;
 using Sts2WD.Sts2WDCode.Characters.Erenil;
 using Sts2WD.Sts2WDCode.Characters.Mercurius;
 using Sts2WD.Sts2WDCode.Characters.Althea;
@@ -12,6 +14,23 @@ internal static class AseligeRules
 {
     internal static bool ShouldReplaceNeow(int actIndex, IEnumerable<CharacterModel> party) =>
         actIndex == 0 && party.Any(IsModCharacter);
+
+    // The minimum supported game (v0.111.1) has neither RunModels nor BlitzRunModel.
+    private static readonly Type? BlitzRunModelType =
+        typeof(IRunState).Assembly.GetType("MegaCrit.Sts2.Core.Models.Blitz.BlitzRunModel");
+
+    internal static bool IsBlitz(IRunState runState) =>
+        BlitzRunModelType != null &&
+        typeof(IRunState).GetProperty("RunModels")?.GetValue(runState) is IEnumerable<object> models &&
+        models.Any(BlitzRunModelType.IsInstanceOfType);
+
+    internal static Task GiveNeowRewards(Player owner)
+    {
+        var giveRewards = BlitzRunModelType?.GetMethod("GiveNeowRewards", [typeof(Player)])
+            ?.CreateDelegate<Func<Player, Task>>()
+            ?? throw new MissingMethodException("BlitzRunModel", "GiveNeowRewards");
+        return giveRewards(owner);
+    }
 
     private static bool IsModCharacter(CharacterModel character) =>
         character is Realta or Sts2WD.Sts2WDCode.Characters.Althea.Althea or Mercurius or Erenil;

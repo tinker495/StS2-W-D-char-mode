@@ -76,7 +76,7 @@ public sealed class AseligeLifeSource : AseligeRelic
     public override bool HasUponPickupEffect => true;
     public override async Task AfterObtained()
     {
-        if (!IsAllowed(Owner.RunState)) return;
+        if (AseligeRules.IsBlitz(Owner.RunState) || !IsAllowed(Owner.RunState)) return;
         await RunManager.Instance.GenerateMap();
     }
     // Preserve native specialized maps when introducing the extra rest-site layer.
