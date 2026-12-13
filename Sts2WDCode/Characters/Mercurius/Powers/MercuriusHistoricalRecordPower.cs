@@ -39,7 +39,7 @@ public sealed class MercuriusHistoricalRecordPower : CustomPowerModel
         // This hook runs before combat history is cleared and powers are removed.
         // Reading the complete history includes cards played before this power was applied.
         var candidates = CombatManager.Instance.History.CardPlaysStarted
-            .Where(entry => entry.CardPlay.Card.Owner == player && !entry.CardPlay.IsAutoPlay)
+            .Where(entry => entry.CardPlay.Card.Owner == player)
             .Select(entry => entry.CardPlay.Card.CanonicalInstance)
             .Where(card => MercuriusCardEffects.IsOffColor(card, player) && MercuriusReenactCommand.IsEligible(card))
             .Distinct().ToList();

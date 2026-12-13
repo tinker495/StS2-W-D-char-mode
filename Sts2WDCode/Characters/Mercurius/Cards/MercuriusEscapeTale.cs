@@ -12,6 +12,8 @@ namespace Sts2WD.Sts2WDCode.Characters.Mercurius;
 
 public sealed class MercuriusEscapeTale() : MercuriusCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+
     protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<WeakPower>(2m)];
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<WeakPower>(), HoverTipFactory.FromKeyword(MercuriusKeywords.Reenact), HoverTipFactory.FromKeyword(CardKeyword.Ethereal)];
     public override string PortraitPath => ModelDb.Card<Neutralize>().PortraitPath;

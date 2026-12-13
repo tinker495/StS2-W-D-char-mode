@@ -12,7 +12,7 @@ namespace Sts2WD.Sts2WDCode.Characters.Mercurius;
 
 public sealed class MercuriusAggressiveTaunt() : MercuriusCard(1, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(4m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(7m, ValueProp.Move)];
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromCard<MercuriusTuneFromHand>(), HoverTipFactory.FromCard<MercuriusTuneFromDiscard>(), HoverTipFactory.FromCard<MercuriusTuneShuffle>()];
     public override bool TryModifyEnergyCostInCombat(CardModel card, decimal originalCost, out decimal modifiedCost)
     {
@@ -24,8 +24,8 @@ public sealed class MercuriusAggressiveTaunt() : MercuriusCard(1, CardType.Attac
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-ArgumentNullException.ThrowIfNull(cardPlay.Target); await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, cardPlay).Targeting(cardPlay.Target).Execute(choiceContext);
-        await CardPileCmd.Draw(choiceContext, 1, Owner);
+        ArgumentNullException.ThrowIfNull(cardPlay.Target);
+        await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, cardPlay).Targeting(cardPlay.Target).Execute(choiceContext);
     }
     protected override void OnUpgrade() { DynamicVars.Damage.UpgradeValueBy(3m); }
 }

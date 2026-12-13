@@ -61,7 +61,10 @@ public static class RefineCmd
             await Upgrade(choiceContext, card);
     }
 
-    public static async Task Upgrade(PlayerChoiceContext choiceContext, CardModel card)
+    public static Task Upgrade(PlayerChoiceContext choiceContext, CardModel card) =>
+        Upgrade(choiceContext, card, true);
+
+    private static async Task Upgrade(PlayerChoiceContext choiceContext, CardModel card, bool propagateMotes)
     {
         if (!card.IsUpgradable) return;
         int previousLevel = card.CurrentUpgradeLevel;
@@ -75,18 +78,18 @@ public static class RefineCmd
             _internalUpgradeDepth--;
         }
         if (card.CurrentUpgradeLevel > previousLevel)
-            await OnCombatCardUpgraded(choiceContext, card);
+            await OnCombatCardUpgraded(choiceContext, card, propagateMotes);
     }
 
     internal static bool IsInternalUpgrade => _internalUpgradeDepth > 0;
 
-    internal static async Task OnCombatCardUpgraded(PlayerChoiceContext choiceContext, CardModel card)
+    internal static async Task OnCombatCardUpgraded(PlayerChoiceContext choiceContext, CardModel card, bool propagateMotes = true)
     {
         if (card.Owner?.Creature is not { } owner) return;
         RealtaCardAudio.Upgrade(card);
-        // Snapshot before other upgrade triggers can draw or move cards. Motes never trigger each other.
-        var motes = card is not RealtaMoteOfFlame && card.Owner.PlayerCombatState is { } state
-            ? state.Hand.Cards.OfType<RealtaMoteOfFlame>().ToList()
+        // Snapshot before other triggers move cards; mirrored improvements do not start another cascade.
+        var motes = propagateMotes && card.Owner.PlayerCombatState is { } state
+            ? state.Hand.Cards.OfType<RealtaMoteOfFlame>().Where(mote => mote != card).ToList()
             : [];
         owner.GetPower<RealtaFaerieArtisanPower>()?.OnCardImproved(card);
         // External CardCmd.Upgrade is synchronous: grant energy before Workshop's power-application animation yields.
@@ -95,23 +98,23 @@ public static class RefineCmd
         if (owner.GetPower<RealtaOldWorkshopPower>() is { } workshop)
             await workshop.OnCardImproved(choiceContext);
         foreach (var mote in motes)
-            await Upgrade(choiceContext, mote);
+            await Upgrade(choiceContext, mote, false);
     }
 
-    private static async Task ApplyRefine(PlayerChoiceContext choiceContext, CardModel card, int amount)
+    private static async Task ApplyRefine(PlayerChoiceContext choiceContext, CardModel card, int amount, bool propagateMotes = true)
     {
         if (amount <= 0) return;
         RealtaEnchantments.EnchantTemporarily(card, EnchantmentFor(card), amount);
-        await OnCardRefined(choiceContext, card, amount);
+        await OnCardRefined(choiceContext, card, amount, propagateMotes);
     }
 
     // Generated-card previews already carry the exact enchantment; only the chosen card publishes the improvement.
-    internal static async Task OnCardRefined(PlayerChoiceContext choiceContext, CardModel card, int amount)
+    internal static async Task OnCardRefined(PlayerChoiceContext choiceContext, CardModel card, int amount, bool propagateMotes = true)
     {
         if (amount <= 0) return;
         if (card.Owner?.Creature is not { } owner) return;
-        var motes = card is not RealtaMoteOfFlame && card.Owner.PlayerCombatState is { } state
-            ? state.Hand.Cards.OfType<RealtaMoteOfFlame>().Where(CanRefine).ToList()
+        var motes = propagateMotes && card.Owner.PlayerCombatState is { } state
+            ? state.Hand.Cards.OfType<RealtaMoteOfFlame>().Where(mote => mote != card && CanRefine(mote)).ToList()
             : [];
 
         owner.GetPower<RealtaFaerieArtisanPower>()?.OnCardImproved(card);
@@ -125,7 +128,7 @@ public static class RefineCmd
             await silhouette.OnCardRefined(choiceContext);
 
         foreach (var mote in motes)
-            if (CanRefine(mote)) await ApplyRefine(choiceContext, mote, amount);
+            if (CanRefine(mote)) await ApplyRefine(choiceContext, mote, amount, false);
     }
 
     internal static EnchantmentModel EnchantmentFor(CardModel card) =>

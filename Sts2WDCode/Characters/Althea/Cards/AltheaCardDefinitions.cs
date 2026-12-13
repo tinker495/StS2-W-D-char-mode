@@ -23,7 +23,7 @@ internal static class AltheaCardDefinitions
         [AltheaCardKind.DesperateStrike] = new(3, CardType.Attack, CardRarity.Common, 30, 14, 0, 0, 1, 1, 0, 0, 1, 0, ""),
         [AltheaCardKind.WarriorStrike] = new(2, CardType.Attack, CardRarity.Common, 16, 4, 0, 0, 0, 0, 0, 0, 1, 0, ""),
         [AltheaCardKind.KarmicMadness] = new(1, CardType.Skill, CardRarity.Common, 0, 0, 14, 4, 0, 0, 0, 0, 1, 0, "T"),
-        [AltheaCardKind.Deflect] = new(1, CardType.Skill, CardRarity.Common, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, "D"),
+        [AltheaCardKind.Deflect] = new(0, CardType.Skill, CardRarity.Common, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, ""),
         [AltheaCardKind.AncestralGrudge] = new(1, CardType.Skill, CardRarity.Common, 0, 0, 8, 3, 1, 0, 0, 0, 1, 0, ""),
         [AltheaCardKind.CurseOfNoRetreat] = new(2, CardType.Skill, CardRarity.Common, 0, 0, 11, 3, 2, 0, 0, 0, 1, 0, ""),
         [AltheaCardKind.SoulAdvice] = new(1, CardType.Skill, CardRarity.Common, 0, 0, 0, 0, 2, 1, 3, 2, 1, 0, ""),

@@ -12,16 +12,18 @@ using MegaCrit.Sts2.Core.ValueProps;
 
 namespace Sts2WD.Sts2WDCode.Characters.Mercurius;
 
-public sealed class MercuriusTrumpCard() : MercuriusCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
+public sealed class MercuriusTrumpCard() : MercuriusCard(0, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
 {
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay cardPlay)
     {
         var keep = (await CardSelectCmd.FromHand(context, Owner, new CardSelectorPrefs(SelectionScreenPrompt, 1), null, this)).FirstOrDefault();
         if (keep == null) return;
+        keep.SetToFreeThisTurn();
         var others = Owner.PlayerCombatState!.Hand.Cards.Where(card => card != keep).ToList();
         await CardPileCmd.Add(others, PileType.Draw);
         await MercuriusPileCommands.ShuffleDraw(context, Owner);
     }
-    protected override void OnUpgrade() { EnergyCost.UpgradeBy(-1); }
+    protected override void OnUpgrade() => RemoveKeyword(CardKeyword.Exhaust);
 }

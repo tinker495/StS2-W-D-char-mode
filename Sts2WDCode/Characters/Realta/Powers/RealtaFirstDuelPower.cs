@@ -21,13 +21,20 @@ public sealed class RealtaFirstDuelPower : Sts2WDPower
     {
         if (power is not StrengthPower || amount <= 0m || power.Owner.Side == Owner.Side) return;
         Flash();
-        await PowerCmd.Apply<StrengthPower>(choiceContext, Owner, amount * Amount, Owner, null);
+        await GainStrengthAndBlock(choiceContext, amount);
     }
 
     public override async Task AfterBlockGained(Creature creature, decimal amount, ValueProp props, CardModel? cardSource)
     {
         if (amount <= 0m || creature.Side == Owner.Side) return;
         Flash();
-        await CreatureCmd.GainBlock(Owner, amount * Amount, ValueProp.Unpowered, null);
+        await GainStrengthAndBlock(new ThrowingPlayerChoiceContext(), amount);
+    }
+
+    private async Task GainStrengthAndBlock(PlayerChoiceContext choiceContext, decimal amount)
+    {
+        decimal gained = amount * Amount;
+        await PowerCmd.Apply<StrengthPower>(choiceContext, Owner, gained, Owner, null);
+        await CreatureCmd.GainBlock(Owner, gained, ValueProp.Unpowered, null);
     }
 }

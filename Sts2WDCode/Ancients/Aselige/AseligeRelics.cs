@@ -50,9 +50,9 @@ public sealed class AseligeDeepBreath : AseligeRelic
         Flash();
         await CreatureCmd.Heal(creature, 10);
     }
-    public override Task AfterRestSiteHeal(Player player, bool isMimicked)
+    public override Task AfterRoomEntered(AbstractRoom room)
     {
-        if (player == Owner && !isMimicked) { Spent = false; Status = RelicStatus.Normal; }
+        if (room is RestSiteRoom) Spent = false;
         return Task.CompletedTask;
     }
 }
@@ -67,7 +67,7 @@ public sealed class AseligeHarmoniousBlessing : AseligeRelic
     {
         if (potion.Owner != Owner) return;
         Flash();
-        await CreatureCmd.GainMaxHp(Owner.Creature, 2);
+        await CreatureCmd.GainMaxHp(Owner.Creature, 1);
     }
 }
 
@@ -139,9 +139,9 @@ public sealed class AseligeDeepBlueScales : AseligeRelic
     }
     public override bool ShowCounter => true;
     public override int DisplayAmount => Math.Max(0, 3 - Uses);
-    internal void AfterUpgrade(CardModel card)
+    internal void AfterSmithUpgrade(CardModel card)
     {
-        if (card.Owner != Owner || Uses >= 3 || !ModelDb.Enchantment<Steady>().CanEnchant(card)) return;
+        if (card.Owner != Owner || card.Pile?.Type != PileType.Deck || Uses >= 3 || !ModelDb.Enchantment<Steady>().CanEnchant(card)) return;
         CardCmd.Enchant<Steady>(card, 1);
         Uses++;
         InvokeDisplayAmountChanged();
@@ -216,11 +216,6 @@ public sealed class AseligeNeatlyArrangedSalt : AseligeRelic
     public override async Task AfterCardChangedPiles(CardModel card, PileType oldPileType, AbstractModel? clonedBy)
     {
         if (card.Owner != Owner || card.Pile?.Type != PileType.Deck || oldPileType == PileType.Deck) return;
-        Flash();
-        await CreatureCmd.GainMaxHp(Owner.Creature, 1);
-    }
-    internal async Task AfterRelicObtained()
-    {
         Flash();
         await CreatureCmd.GainMaxHp(Owner.Creature, 1);
     }

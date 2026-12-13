@@ -89,11 +89,11 @@ public class Althea : PlaceholderCharacterModel
             AltheaRules.For(player).EnemyEffects.Add(power);
         return Task.CompletedTask;
     }
-    public override async Task AfterCardExhausted(PlayerChoiceContext context, CardModel card, bool causedByEthereal)
+    public override Task AfterCardExhausted(PlayerChoiceContext context, CardModel card, bool causedByEthereal)
     {
-        if (!AltheaRules.Applies(card.Owner)) return;
-        if (AltheaRules.IsCurse(card)) AltheaRules.For(card.Owner).CursesExhausted++;
-        await AltheaRules.Unfading(context, card, exhausted: true);
+        if (AltheaRules.Applies(card.Owner) && AltheaRules.IsCurse(card))
+            AltheaRules.For(card.Owner).CursesExhausted++;
+        return Task.CompletedTask;
     }
     public override Task AfterShuffle(PlayerChoiceContext context, Player player)
     {

@@ -1,6 +1,7 @@
 using BaseLib.Utils;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -111,6 +112,15 @@ public abstract class AltheaCard(AltheaCardKind kind) : Sts2WDCard(
         ClashAtPlay = AltheaRules.Clash(Owner);
         return AltheaCardEffects.Play(this, context, play);
     }
+    public override Task AfterCardExhausted(PlayerChoiceContext context, CardModel card, bool causedByEthereal) =>
+        card == this
+            ? AltheaRules.Unfading(context, this, exhausted: true, causedByEthereal: causedByEthereal)
+            : Task.CompletedTask;
+
+    public override Task AfterFlush(PlayerChoiceContext context, Player player,
+        IReadOnlyCollection<CardModel> flushedCards, IReadOnlyCollection<CardModel> retainedCards) =>
+        player == Owner ? AltheaRules.ReturnUnfadingAfterFlush(context, player) : Task.CompletedTask;
+
     public override decimal ModifyDamageMultiplicative(Creature? target, decimal amount, ValueProp props,
         Creature? dealer, CardModel? cardSource, CardPlay? cardPlay) => cardSource == this && Kind == AltheaCardKind.DeathStrike
             && (Pile?.Type == PileType.Play ? ClashAtPlay : AltheaRules.Clash(Owner)) ? 2m : 1m;

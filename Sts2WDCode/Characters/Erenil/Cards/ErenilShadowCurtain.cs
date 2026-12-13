@@ -28,6 +28,7 @@ public sealed class ErenilShadowCurtain() : ErenilCard(2, CardType.Skill, CardRa
     protected override async Task Play(PlayerChoiceContext context, CardPlay play, bool empowered)
     {
         var copy = CreateClone();
+        copy.EnergyCost.AfterCardPlayedCleanup();
         await CardPileCmd.AddGeneratedCardToCombat(copy, PileType.Draw, Owner, CardPilePosition.Top);
     }
 

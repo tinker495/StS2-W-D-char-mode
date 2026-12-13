@@ -25,4 +25,5 @@ public sealed class MercuriusFriendshipTale() : MercuriusCard(1, CardType.Skill,
         var candidates = ModelDb.CardPool<RegentCardPool>().GetUnlockedCards(Owner.UnlockState, Owner.RunState.CardMultiplayerConstraint);
         await MercuriusReenactCommand.Reenact(choiceContext, Owner, candidates, IsUpgraded);
     }
+    protected override void OnUpgrade() => DynamicVars.Stars.UpgradeValueBy(2m);
 }

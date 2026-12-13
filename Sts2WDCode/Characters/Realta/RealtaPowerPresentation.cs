@@ -10,7 +10,6 @@ internal static class RealtaPowerPresentation
 {
     private static string? NativeIconName(PowerModel power)
     {
-        if (power is FlameBarrierPower) return "realta_flame_power";
         if (!power.IsMutable || power.Owner?.Player?.Character is not Realta) return null;
         return power switch
         {
@@ -49,13 +48,6 @@ internal static class RealtaPowerPresentation
     {
         private static void Postfix(PowerModel __instance, ref LocString __result)
         {
-            // Include the canonical model so card hover tips and the applied buff use the same term.
-            if (__instance is FlameBarrierPower)
-            {
-                __result = new LocString("powers", "STS2WD-REALTA_FLAME.title");
-                return;
-            }
-
             if (!__instance.IsMutable || __instance.Owner?.Player?.Character is not Realta) return;
             __result = __instance switch
             {
