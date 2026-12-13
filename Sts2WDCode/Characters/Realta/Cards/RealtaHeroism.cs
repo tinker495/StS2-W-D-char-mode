@@ -27,7 +27,11 @@ public sealed class RealtaHeroism() : RealtaSpellCard(1, CardType.Skill, CardRar
     {
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
         if (SpellActive)
+        {
+            if (Owner.Creature.Block > 0)
+                PlaySpellCast();
             await PowerCmd.Apply<VigorPower>(choiceContext, Owner.Creature, Owner.Creature.Block, Owner.Creature, this);
+        }
     }
 
     protected override void OnUpgrade()

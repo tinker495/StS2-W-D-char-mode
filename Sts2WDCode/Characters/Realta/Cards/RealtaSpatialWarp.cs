@@ -13,7 +13,11 @@ public sealed class RealtaSpatialWarp() : RealtaSpellCard(2, CardType.Skill, Car
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
-        if (SpellActive) await PowerCmd.Apply<ReflectPower>(choiceContext, Owner.Creature, 1m, Owner.Creature, this);
+        if (SpellActive)
+        {
+            PlaySpellCast();
+            await PowerCmd.Apply<ReflectPower>(choiceContext, Owner.Creature, 1m, Owner.Creature, this);
+        }
     }
     protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3m);
 }

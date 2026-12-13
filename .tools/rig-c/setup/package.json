@@ -1,7 +1,7 @@
 {
   "dependencies": {
     "@rig-c/core": "3.13.0",
-    "@rig-c/create": "3.1.4",
+    "@rig-c/create": "3.1.5",
     "@rig-c/parts": "2.81.0",
     "@rig-c/phaser": "0.2.0",
     "@rig-c/pixi": "0.2.0",

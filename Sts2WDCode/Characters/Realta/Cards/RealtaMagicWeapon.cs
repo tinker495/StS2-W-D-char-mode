@@ -1,4 +1,3 @@
-using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
@@ -15,7 +14,7 @@ public sealed class RealtaMagicWeapon() : RealtaSpellCard(1, CardType.Attack, Ca
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
-        await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, cardPlay).Targeting(cardPlay.Target).Execute(choiceContext);
+        await CreateSpellAttack(cardPlay).Targeting(cardPlay.Target).Execute(choiceContext);
         if (SpellActive) await RefineCmd.Refine(choiceContext, this, DynamicVars["Refine"].IntValue);
     }
     protected override void OnUpgrade()

@@ -31,6 +31,14 @@
       ]
     },
     {
+      "name": "pouch",
+      "parent": "pelvis",
+      "pivot": [
+        654,
+        860
+      ]
+    },
+    {
       "name": "chest",
       "parent": "pelvis",
       "pivot": [
@@ -52,6 +60,30 @@
       "tip": [
         725,
         543
+      ]
+    },
+    {
+      "name": "lid_r",
+      "parent": "head",
+      "pivot": [
+        724,
+        573
+      ],
+      "tip": [
+        750,
+        580
+      ]
+    },
+    {
+      "name": "lid_l",
+      "parent": "head",
+      "pivot": [
+        768,
+        587
+      ],
+      "tip": [
+        780,
+        585
       ]
     },
     {
@@ -115,8 +147,16 @@
       ]
     },
     {
-      "name": "forearm_r",
+      "name": "elbow_roll_r",
       "parent": "upper_arm_r",
+      "pivot": [
+        545,
+        823
+      ]
+    },
+    {
+      "name": "forearm_r",
+      "parent": "elbow_roll_r",
       "pivot": [
         545,
         823
@@ -136,6 +176,18 @@
       "tip": [
         394,
         834
+      ]
+    },
+    {
+      "name": "fingers_r",
+      "parent": "hand_r",
+      "pivot": [
+        372,
+        835
+      ],
+      "tip": [
+        295,
+        835
       ]
     },
     {
@@ -163,6 +215,14 @@
       ]
     },
     {
+      "name": "sleeve_l",
+      "parent": "forearm_l",
+      "pivot": [
+        846,
+        861
+      ]
+    },
+    {
       "name": "hand_l",
       "parent": "forearm_l",
       "pivot": [
@@ -175,8 +235,17 @@
       ]
     },
     {
-      "name": "weapon",
+      "name": "fingers_l",
+      "parent": "hand_l",
+      "pivot": [
+        917,
+        1017
+      ]
+    },
+    {
+      "name": "shaft_axis",
       "parent": "hand_r",
+      "inherit": "onlyTranslation",
       "pivot": [
         394,
         834
@@ -184,6 +253,27 @@
       "tip": [
         334,
         107
+      ]
+    },
+    {
+      "name": "weapon",
+      "parent": "shaft_axis",
+      "inherit": "noScale",
+      "pivot": [
+        394,
+        834
+      ]
+    },
+    {
+      "name": "blade_roll",
+      "parent": "weapon",
+      "pivot": [
+        350.5,
+        575
+      ],
+      "tip": [
+        312,
+        305
       ]
     },
     {
@@ -216,6 +306,30 @@
       "pivot": [
         339,
         601
+      ],
+      "tip": [
+        240,
+        750
+      ]
+    },
+    {
+      "name": "ribbon_long_tip",
+      "parent": "ribbon_long",
+      "pivot": [
+        285,
+        755
+      ],
+      "tip": [
+        239,
+        866
+      ]
+    },
+    {
+      "name": "ribbon_short_tip",
+      "parent": "ribbon_short",
+      "pivot": [
+        278,
+        681
       ],
       "tip": [
         240,
@@ -358,8 +472,8 @@
       "name": "thigh_l",
       "bone": "thigh_l",
       "rect": [
-        703,
-        879,
+        694,
+        881,
         176,
         351
       ],
@@ -410,48 +524,15 @@
       "path": "boot_l.png"
     },
     {
-      "name": "coat_r",
-      "bone": "coat_r",
+      "name": "coat_front",
+      "bone": "pelvis",
       "rect": [
         285,
         835,
-        485,
+        752,
         538
       ],
-      "path": "coat_r.png"
-    },
-    {
-      "name": "coat_l",
-      "bone": "coat_l",
-      "rect": [
-        724,
-        835,
-        313,
-        516
-      ],
-      "path": "coat_l.png"
-    },
-    {
-      "name": "neck",
-      "bone": "head",
-      "rect": [
-        674,
-        601,
-        51,
-        83
-      ],
-      "path": "neck.png"
-    },
-    {
-      "name": "torso",
-      "bone": "chest",
-      "rect": [
-        589,
-        643,
-        225,
-        249
-      ],
-      "path": "torso.png"
+      "path": "coat_front.png"
     },
     {
       "name": "upper_arm_l",
@@ -465,6 +546,17 @@
       "path": "upper_arm_l.png"
     },
     {
+      "name": "torso",
+      "bone": "chest",
+      "rect": [
+        589,
+        643,
+        225,
+        249
+      ],
+      "path": "torso.png"
+    },
+    {
       "name": "upper_arm_r",
       "bone": "upper_arm_r",
       "rect": [
@@ -476,30 +568,19 @@
       "path": "upper_arm_r.png"
     },
     {
-      "name": "breastplate",
-      "bone": "chest",
-      "rect": [
-        629,
-        670,
-        176,
-        178
-      ],
-      "path": "breastplate.png"
-    },
-    {
       "name": "pelvis",
       "bone": "pelvis",
       "rect": [
         601,
         831,
         211,
-        89
+        98
       ],
       "path": "pelvis.png"
     },
     {
       "name": "pouch",
-      "bone": "pelvis",
+      "bone": "pouch",
       "rect": [
         575,
         847,
@@ -542,13 +623,35 @@
       "path": "hat_back.png"
     },
     {
+      "name": "hair_r",
+      "bone": "hair_r",
+      "rect": [
+        551,
+        511,
+        156,
+        168
+      ],
+      "path": "hair_r.png"
+    },
+    {
+      "name": "hair_l",
+      "bone": "hair_l",
+      "rect": [
+        664,
+        474,
+        173,
+        206
+      ],
+      "path": "hair_l.png"
+    },
+    {
       "name": "collar",
       "bone": "chest",
       "rect": [
         564,
-        620,
+        590,
         223,
-        103
+        133
       ],
       "path": "collar.png"
     },
@@ -564,193 +667,87 @@
       "path": "head.png"
     },
     {
-      "name": "hair_r",
-      "bone": "hair_r",
-      "rect": [
-        555,
-        541,
-        75,
-        103
-      ],
-      "path": "hair_r.png"
-    },
-    {
-      "name": "hair_l",
-      "bone": "hair_l",
-      "rect": [
-        764,
-        486,
-        69,
-        190
-      ],
-      "path": "hair_l.png"
-    },
-    {
-      "name": "eye_r-neutral",
+      "name": "eyes-neutral",
       "bone": "head",
-      "slot": "eye_r",
+      "slot": "eyes",
       "state": "neutral",
       "rect": [
         694,
         526,
-        62,
-        60
+        94,
+        70
       ],
-      "path": "eye_r-neutral.png",
+      "path": "eyes-neutral.png",
       "textureScale": 3
     },
     {
-      "name": "eye_r-closed",
+      "name": "eyes-closed",
       "bone": "head",
-      "slot": "eye_r",
+      "slot": "eyes",
       "state": "closed",
       "rect": [
         697,
         531,
-        56,
-        52
+        88,
+        66
       ],
-      "path": "eye_r-closed.png",
+      "path": "eyes-closed.png",
       "textureScale": 3
     },
     {
-      "name": "eye_r-hurt",
+      "name": "eyes-hurt",
       "bone": "head",
-      "slot": "eye_r",
+      "slot": "eyes",
       "state": "hurt",
       "rect": [
         700,
         534,
-        60,
-        48
+        86,
+        59
       ],
-      "path": "eye_r-hurt.png",
+      "path": "eyes-hurt.png",
       "textureScale": 3
     },
     {
-      "name": "eye_r-attack",
+      "name": "eyes-attack",
       "bone": "head",
-      "slot": "eye_r",
+      "slot": "eyes",
       "state": "attack",
       "rect": [
         694,
         528,
-        64,
-        55
+        93,
+        64
       ],
-      "path": "eye_r-attack.png",
+      "path": "eyes-attack.png",
       "textureScale": 3
     },
     {
-      "name": "eye_r-ponder",
+      "name": "eyes-ponder",
       "bone": "head",
-      "slot": "eye_r",
+      "slot": "eyes",
       "state": "ponder",
       "rect": [
         696,
         532,
-        60,
-        50
+        90,
+        64
       ],
-      "path": "eye_r-ponder.png",
+      "path": "eyes-ponder.png",
       "textureScale": 3
     },
     {
-      "name": "eye_r-fallen",
+      "name": "eyes-fallen",
       "bone": "head",
-      "slot": "eye_r",
+      "slot": "eyes",
       "state": "fallen",
       "rect": [
         694,
         526,
-        62,
-        60
+        94,
+        70
       ],
-      "path": "eye_r-fallen.png",
-      "textureScale": 3
-    },
-    {
-      "name": "eye_l-neutral",
-      "bone": "head",
-      "slot": "eye_l",
-      "state": "neutral",
-      "rect": [
-        753,
-        543,
-        35,
-        53
-      ],
-      "path": "eye_l-neutral.png",
-      "textureScale": 3
-    },
-    {
-      "name": "eye_l-closed",
-      "bone": "head",
-      "slot": "eye_l",
-      "state": "closed",
-      "rect": [
-        753,
-        552,
-        32,
-        45
-      ],
-      "path": "eye_l-closed.png",
-      "textureScale": 3
-    },
-    {
-      "name": "eye_l-hurt",
-      "bone": "head",
-      "slot": "eye_l",
-      "state": "hurt",
-      "rect": [
-        755,
-        551,
-        31,
-        42
-      ],
-      "path": "eye_l-hurt.png",
-      "textureScale": 3
-    },
-    {
-      "name": "eye_l-attack",
-      "bone": "head",
-      "slot": "eye_l",
-      "state": "attack",
-      "rect": [
-        753,
-        543,
-        34,
-        49
-      ],
-      "path": "eye_l-attack.png",
-      "textureScale": 3
-    },
-    {
-      "name": "eye_l-ponder",
-      "bone": "head",
-      "slot": "eye_l",
-      "state": "ponder",
-      "rect": [
-        754,
-        544,
-        32,
-        52
-      ],
-      "path": "eye_l-ponder.png",
-      "textureScale": 3
-    },
-    {
-      "name": "eye_l-fallen",
-      "bone": "head",
-      "slot": "eye_l",
-      "state": "fallen",
-      "rect": [
-        753,
-        543,
-        35,
-        53
-      ],
-      "path": "eye_l-fallen.png",
+      "path": "eyes-fallen.png",
       "textureScale": 3
     },
     {
@@ -852,9 +849,9 @@
       "name": "forearm_l",
       "bone": "forearm_l",
       "rect": [
-        795,
+        783,
         820,
-        146,
+        158,
         187
       ],
       "path": "forearm_l.png"
@@ -950,15 +947,232 @@
       "path": "hand_l-casting.png"
     },
     {
+      "name": "hand_l-loosen",
+      "bone": "hand_l",
+      "slot": "hand_l",
+      "state": "loosen",
+      "rect": [
+        892,
+        947,
+        148,
+        68
+      ],
+      "restAngle": -68,
+      "path": "hand_l-loosen.png"
+    },
+    {
+      "name": "hand_l-gather",
+      "bone": "hand_l",
+      "slot": "hand_l",
+      "state": "gather",
+      "rect": [
+        893,
+        941,
+        176,
+        72
+      ],
+      "restAngle": -65,
+      "path": "hand_l-gather.png"
+    },
+    {
+      "name": "hand_l-catch",
+      "bone": "hand_l",
+      "slot": "hand_l",
+      "state": "catch",
+      "rect": [
+        865,
+        982,
+        102,
+        88
+      ],
+      "shaftAngle": 0,
+      "path": "hand_l-catch.png"
+    },
+    {
+      "name": "hand_l-cup",
+      "bone": "hand_l",
+      "slot": "hand_l",
+      "state": "cup",
+      "rect": [
+        871,
+        977,
+        94,
+        114
+      ],
+      "shaftAngle": 43,
+      "path": "hand_l-cup.png"
+    },
+    {
+      "name": "hand_l-ground",
+      "bone": "hand_l",
+      "slot": "hand_l",
+      "state": "ground",
+      "rect": [
+        870,
+        964,
+        68,
+        166
+      ],
+      "path": "hand_l-ground.png"
+    },
+    {
+      "name": "forearm_l-rest",
+      "bone": "forearm_l",
+      "slot": "forearm_l",
+      "state": "rest",
+      "rect": [
+        790,
+        801,
+        236,
+        194
+      ],
+      "path": "forearm_l-rest.png"
+    },
+    {
+      "name": "hand_r-side",
+      "bone": "hand_r",
+      "slot": "hand_r",
+      "state": "side",
+      "rect": [
+        362,
+        812,
+        96,
+        100
+      ],
+      "restAngle": -55,
+      "path": "hand_r-side.png"
+    },
+    {
+      "name": "hand_r-roll",
+      "bone": "hand_r",
+      "slot": "hand_r",
+      "state": "roll",
+      "rect": [
+        388,
+        814,
+        80,
+        106
+      ],
+      "restAngle": -86,
+      "path": "hand_r-roll.png"
+    },
+    {
+      "name": "hand_r-turn",
+      "bone": "hand_r",
+      "slot": "hand_r",
+      "state": "turn",
+      "rect": [
+        339,
+        782,
+        100,
+        88
+      ],
+      "shaftAngle": 12,
+      "gripAngle": 232,
+      "wristFit": [
+        1.2,
+        -6
+      ],
+      "path": "hand_r-turn.png"
+    },
+    {
+      "name": "hand_r-hang",
+      "bone": "hand_r",
+      "slot": "hand_r",
+      "state": "hang",
+      "rect": [
+        345,
+        752,
+        100,
+        110
+      ],
+      "shaftAngle": 12,
+      "gripAngle": 198,
+      "path": "hand_r-hang.png"
+    },
+    {
+      "name": "hand_r-block",
+      "bone": "hand_r",
+      "slot": "hand_r",
+      "state": "block",
+      "rect": [
+        339,
+        793,
+        100,
+        84
+      ],
+      "shaftAngle": 48,
+      "gripAngle": 237,
+      "path": "hand_r-block.png"
+    },
+    {
+      "name": "hand_r-thrust",
+      "bone": "hand_r",
+      "slot": "hand_r",
+      "state": "thrust",
+      "rect": [
+        318,
+        793,
+        120,
+        84
+      ],
+      "shaftAngle": -7,
+      "gripAngle": 298,
+      "wristFit": [
+        1.2,
+        -9
+      ],
+      "path": "hand_r-thrust.png"
+    },
+    {
+      "name": "hand_r-curl",
+      "bone": "hand_r",
+      "slot": "hand_r",
+      "state": "curl",
+      "rect": [
+        336,
+        801,
+        112,
+        68
+      ],
+      "path": "hand_r-curl.png"
+    },
+    {
+      "name": "hand_r-open",
+      "bone": "hand_r",
+      "slot": "hand_r",
+      "state": "open",
+      "rect": [
+        316,
+        792,
+        132,
+        74
+      ],
+      "path": "hand_r-open.png"
+    },
+    {
+      "name": "hand_r-reach",
+      "bone": "hand_r",
+      "slot": "hand_r",
+      "state": "reach",
+      "rect": [
+        300,
+        788,
+        148,
+        74
+      ],
+      "path": "hand_r-reach.png"
+    },
+    {
       "name": "hand_r-ground",
       "bone": "hand_r",
       "slot": "hand_r",
       "state": "ground",
       "rect": [
-        424,
-        809,
-        151,
-        54
+        278,
+        797,
+        170,
+        62
       ],
       "path": "hand_r-ground.png"
     }

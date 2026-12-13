@@ -17,7 +17,11 @@ public sealed class RealtaFaerieFire() : RealtaSpellCard(0, CardType.Skill, Card
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
         await PowerCmd.Apply<VulnerablePower>(choiceContext, cardPlay.Target, DynamicVars["VulnerablePower"].BaseValue, Owner.Creature, this);
-        if (SpellActive) await PowerCmd.Apply<WeakPower>(choiceContext, cardPlay.Target, DynamicVars["WeakPower"].BaseValue, Owner.Creature, this);
+        if (SpellActive)
+        {
+            PlaySpellCast();
+            await PowerCmd.Apply<WeakPower>(choiceContext, cardPlay.Target, DynamicVars["WeakPower"].BaseValue, Owner.Creature, this);
+        }
     }
     protected override void OnUpgrade() => RemoveKeyword(CardKeyword.Exhaust);
 }

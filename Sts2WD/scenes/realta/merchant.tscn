@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://Sts2WD/scenes/shared/spine_rig_mount.gd" id="1_mount"]
-[ext_resource type="PackedScene" path="res://Sts2WD/scenes/shared/ground_shadow.tscn" id="2_shadow"]
+[ext_resource type="PackedScene" path="res://Sts2WD/scenes/realta/ground_contacts.tscn" id="2_shadow"]
+[ext_resource type="Script" path="res://Sts2WD/scenes/realta/attack_motion.gd" id="3_attack"]
 
 [node name="RealtaMerchant" type="Node2D"]
 script = ExtResource("1_mount")
@@ -20,6 +21,6 @@ initial_loop = true
 mount_mode = "replace_self"
 
 [node name="GroundShadow" parent="Visuals" instance=ExtResource("2_shadow")]
-show_behind_parent = true
-position = Vector2(0, -147)
-scale = Vector2(3.45, 3.75)
+
+[node name="AttackMotion" type="Node" parent="Visuals"]
+script = ExtResource("3_attack")

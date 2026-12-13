@@ -14,6 +14,21 @@ param(
     [string]$Baseline,
     [string]$PackagePath,
     [string]$SeedParts,
+    [switch]$InspectSeams,
+    [switch]$PreviewSeams,
+    [ValidateSet('thrust', 'downslash', 'upslash', 'throw_straight', 'throw_fall', 'throw_rise', 'spell')]
+    [string]$Take,
+    [ValidateRange(1, 100)]
+    [int]$CaptureFps = 24,
+    [double]$HurtAt,
+    [string]$BaselinePackage,
+    [double]$FromSec = 0,
+    [double]$ToSec,
+    [ValidateRange(1, 8)]
+    [double]$Zoom = 1,
+    [string]$Focus = 'chest',
+    [ValidateRange(0.05, 4)]
+    [double]$PlaybackRate = 0.25,
     [string]$Upstream = 'origin/main',
     [Alias('Type')]
     [string]$TypeName,
@@ -155,6 +170,46 @@ function Invoke-AnimationProcess([string]$Executable, [string[]]$Arguments, [str
     }
     if ($Completion -and -not $stdout.Contains($Completion)) {
         throw "Missing completion marker '$Completion'; read $LogPrefix.*.log"
+    }
+}
+
+function Invoke-SeamPreview([string]$CompiledDirectory, [string]$FramesRoot) {
+    # The mounted scene has already resolved aliases such as idle. Both scenes
+    # may use the same clip, so render each distinct source timeline only once.
+    $names = Get-ChildItem -Path (Join-Path $FramesRoot '*/*/capture.json') -File |
+        ForEach-Object { (Get-Content -LiteralPath $_.FullName -Raw -Encoding UTF8 | ConvertFrom-Json).resolved_clip } |
+        Sort-Object -Unique
+    if (-not $names) { throw 'No captured clip for the seam preview.' }
+    $root = Join-Path $FramesRoot 'preview-seams'
+    $build = Join-Path $CompiledDirectory 'build'
+    $skeleton = Get-Content -LiteralPath (Join-Path $build 'skeleton.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $pairs = (Get-Content -LiteralPath (Join-Path $CompiledDirectory 'seams.txt') -Raw -Encoding ASCII).Trim()
+    $rig = Join-Path $projectRoot '.tools/rig-c/setup/run.ps1'
+    New-Item -ItemType Directory -Path $root | Out-Null
+    foreach ($name in $names) {
+        Write-Host "Previewing $name contacts only (observation). Use -InspectSeams for package verification."
+        $params = @('rigc', 'render', '--candidate', $build, '--animation', $name, '--fps', '12',
+            '--max', '1024', '--seam', $pairs, '--out', (Join-Path $root $name))
+        if ($name.EndsWith('_loop') -and ($skeleton.constraints | Where-Object { $_.type -eq 'physics' })) {
+            $params += @('--preroll', '1')
+        }
+        & $rig @params | Out-File -LiteralPath (Join-Path $root "$name.log") -Encoding utf8
+        if ($LASTEXITCODE) { throw "Seam preview failed for $name (exit $LASTEXITCODE)." }
+    }
+}
+
+function Invoke-NativeCapture([string]$Pass, [string]$Project, [string]$Destination, [string]$Package) {
+    $cameraScript = if ($Package) { Join-Path $Project 'render_clip.gd' } else { $renderScript }
+    Invoke-WithLocalSpineExtension -TargetProjectDir $Project -Sts2Path $paths.Sts2Path -Action {
+        foreach ($scene in $variants) {
+            $arguments = @('--path', $Project, '--rendering-method', 'gl_compatibility',
+                '--resolution', '640x420', '--position', '-10000,-10000', '--script', $cameraScript,
+                '--', $scene, $Clip, $Destination)
+            if ($Package) { $arguments += $Package }
+            $arguments += $captureOptions
+            if ($Pass -eq 'details') { $arguments += '--details' }
+            Invoke-AnimationProcess $spineRuntime $arguments (Join-Path $animationOutput "$Pass-$scene") 'CAPTURE_COMPLETE' -Engine
+        }
     }
 }
 
@@ -337,6 +392,27 @@ try {
         $python = (Get-Command python -ErrorAction Stop).Source
         if ($Baseline) { $Baseline = (Resolve-Path -LiteralPath $Baseline).ProviderPath }
         if ($PackagePath) { $PackagePath = (Resolve-Path -LiteralPath $PackagePath).ProviderPath }
+        if ($BaselinePackage) {
+            if ($Baseline) { throw 'Choose -Baseline frames or -BaselinePackage PCK.' }
+            $BaselinePackage = (Resolve-Path -LiteralPath $BaselinePackage).ProviderPath
+        }
+        if ($Take -and $Clip -ne 'attack') { throw '-Take is available for attack only.' }
+        $recoil = $PSBoundParameters.ContainsKey('HurtAt')
+        if ($recoil -and (-not $Take -or $HurtAt -lt 0)) {
+            throw '-HurtAt needs an attack -Take and a nonnegative time within it.'
+        }
+        if ($PreviewSeams -and ($InspectSeams -or $PackagePath -or $Clip -eq 'all')) {
+            throw '-PreviewSeams needs a single source clip. Use -InspectSeams for full source validation.'
+        }
+        $hasEnd = $PSBoundParameters.ContainsKey('ToSec')
+        if ($FromSec -lt 0 -or ($hasEnd -and $ToSec -le $FromSec)) { throw 'Invalid playback time range.' }
+        if (-not ($Baseline -or $BaselinePackage) -and ($hasEnd -or $FromSec -or $Zoom -ne 1 -or
+                $PSBoundParameters.ContainsKey('Focus') -or ($PSBoundParameters.ContainsKey('PlaybackRate') -and -not $recoil))) {
+            throw 'Comparison options require -Baseline or -BaselinePackage.'
+        }
+        if ($InspectSeams -and $PackagePath) {
+            throw '-InspectSeams needs the authoring model and loose parts. Use it without -PackagePath.'
+        }
         if ($SeedParts) {
             if ($PackagePath) { throw '-SeedParts applies only to source builds and cannot be combined with -PackagePath.' }
             if (-not (Test-Path -LiteralPath $SeedParts -PathType Container)) {
@@ -361,12 +437,14 @@ try {
         $spineRuntime = Get-SpineRuntimeExecutable $paths.Sts2Path
         $renderProject = $projectRoot
         $renderScript = Join-Path $animationTools 'render_clip.gd'
+        if ($PackagePath -or $BaselinePackage) {
+            $packageHost = Join-Path $animationOutput 'package-host'
+            New-Item -ItemType Directory -Path $packageHost | Out-Null
+            [System.IO.File]::WriteAllText((Join-Path $packageHost 'project.godot'), "config_version=5`n`n[rendering]`n`ntextures/vram_compression/import_s3tc_bptc=true`n")
+            Copy-Item -LiteralPath $renderScript -Destination (Join-Path $packageHost 'render_clip.gd')
+        }
         if ($PackagePath) {
-            $renderProject = Join-Path $animationOutput 'package-host'
-            New-Item -ItemType Directory -Path $renderProject | Out-Null
-            [System.IO.File]::WriteAllText((Join-Path $renderProject 'project.godot'), "config_version=5`n`n[rendering]`n`ntextures/vram_compression/import_s3tc_bptc=true`n")
-            Copy-Item -LiteralPath $renderScript -Destination (Join-Path $renderProject 'render_clip.gd')
-            $renderScript = Join-Path $renderProject 'render_clip.gd'
+            $renderProject = $packageHost
         } else {
             $compiled = Join-Path $animationOutput 'compiled'
             $buildArguments = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
@@ -382,23 +460,54 @@ try {
                 (Join-Path $animationOutput 'import') -Engine
             Invoke-WithLocalSpineExtension -TargetProjectDir $projectRoot -Sts2Path $paths.Sts2Path -Action {
                 Invoke-RigChecks $spineRuntime $animationOutput
+                # wjdrb, 2026-12-13, Realta retrospective item 5: only the new layer-order test.
+                Invoke-AnimationProcess $spineRuntime @('--headless', '--path', $projectRoot, '--script',
+                    (Join-Path $projectRoot 'tests/realta_layer_order.gd')) (Join-Path $animationOutput 'layer-order') 'PASS: Realta layer order' -Engine
+                Write-Host 'PASS: Realta layer order'
             }
         }
         $frames = Join-Path $animationOutput 'frames'
         $variants = if ($Variant -eq 'both') { @('combat', 'merchant') } else { @($Variant) }
-        Invoke-WithLocalSpineExtension -TargetProjectDir $renderProject -Sts2Path $paths.Sts2Path -Action {
-            foreach ($renderVariant in $variants) {
-                $renderArguments = @('--path', $renderProject, '--rendering-method', 'gl_compatibility',
-                    '--resolution', '640x420', '--position', '-10000,-10000', '--script', $renderScript,
-                    '--', $renderVariant, $Clip, $frames)
-                if ($PackagePath) { $renderArguments += $PackagePath }
-                Invoke-AnimationProcess $spineRuntime $renderArguments (Join-Path $animationOutput ('render-' + $renderVariant)) 'CAPTURE_COMPLETE' -Engine
-            }
+        $planArguments = @('-X', 'utf8', '-B', (Join-Path $animationTools 'inspect_poses.py'), $frames)
+        $captureOptions = @("--fps=$CaptureFps")
+        if ($Take) { $captureOptions += "--take=$($Take.ToLowerInvariant())" }
+        if ($recoil) { $captureOptions += "--hurt-at=$HurtAt" }
+        if ($BaselinePackage) {
+            $Baseline = Join-Path $animationOutput 'before'
+            # Separate processes keep the two packages' res:// paths and
+            # resource caches independent even when the filenames coincide.
+            Invoke-NativeCapture 'before' $packageHost $Baseline $BaselinePackage
         }
+        if ($InspectSeams) {
+            $pairs = (Get-Content -LiteralPath (Join-Path $compiled 'seams.txt') -Raw -Encoding ASCII).Trim()
+            $check = Join-Path $projectRoot 'scripts/check-rigc-package.ps1'
+            Write-Host 'Inspecting authored seam pairs across the full rig-c package...'
+            Invoke-AnimationProcess (Get-Command powershell.exe).Source @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
+                '-File', $check, '-PackageDir', $compiled, '-Seam', $pairs) (Join-Path $animationOutput 'seams') 'Peak-frame closeups'
+            $report = Select-String -LiteralPath (Join-Path $animationOutput 'seams.stdout.log') -Pattern '^Rig diagnostics: (.+)$' -Encoding UTF8
+            if (-not $report) { throw 'Missing rig-c output directory in seams.stdout.log' }
+            $seamRoot = $report.Matches[0].Groups[1].Value.Trim()
+            Write-Host "Rig diagnostics: $seamRoot"
+            $planArguments += @('--seams', $seamRoot)
+        }
+        # Keep the temporary native extension outside the slow offline analysis.
+        Invoke-NativeCapture 'render' $renderProject $frames $PackagePath
+        if ($PreviewSeams) {
+            Invoke-SeamPreview $compiled $frames
+            $planArguments += @('--seams', (Join-Path $frames 'preview-seams'))
+        }
+        Invoke-AnimationProcess $python $planArguments (Join-Path $animationOutput 'plan') 'PLAN_COMPLETE'
+        Invoke-NativeCapture 'details' $renderProject $frames $PackagePath
         $reviewArguments = @('-X', 'utf8', '-B', (Join-Path $animationTools 'review_frames.py'), $frames, (Join-Path $animationOutput 'review'))
-        if ($Baseline) { $reviewArguments += @('--baseline', $Baseline) }
+        if ($Baseline -or $recoil) { $reviewArguments += @('--rate', "$PlaybackRate") }
+        if ($Baseline) {
+            $reviewArguments += @('--baseline', $Baseline, '--from-sec', "$FromSec", '--zoom', "$Zoom",
+                '--focus', $Focus)
+            if ($hasEnd) { $reviewArguments += @('--to-sec', "$ToSec") }
+        }
         Invoke-AnimationProcess $python $reviewArguments (Join-Path $animationOutput 'review') 'REVIEW_COMPLETE'
         Write-Host "Frames and comparison sheets: $animationOutput"
+        Write-Host "Inspection viewer: $(Join-Path $animationOutput 'review/index.html')"
         return
     }
 

@@ -55,3 +55,6 @@ if ($LASTEXITCODE) { throw "Failed to unpack select part PNGs from $selectAtlasP
 if ($LASTEXITCODE) { throw "Select rig authoring failed in $selectOut" }
 & $tool rigc build --rig (Join-Path $selectOut 'realta_select.rig.json') --motion (Join-Path $selectOut 'realta_select.motion.json') --images $selectImages --out (Join-Path $selectOut 'build') --pack --profile rig-play
 if ($LASTEXITCODE) { throw "Select rig compilation failed in $selectOut" }
+
+& python -X utf8 -B (Join-Path (Split-Path -Parent $PSScriptRoot) 'tools/review_plan.py') $Output
+if ($LASTEXITCODE) { throw "Review package creation failed in $Output" }

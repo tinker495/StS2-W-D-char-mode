@@ -3,25 +3,27 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
 
 namespace Sts2WD.Sts2WDCode.Characters.Mercurius;
 
-// v0.111.1 AttackCommand.Execute awaits this batch once per hit. Native damage
+// AttackCommand.Execute awaits this batch once per hit. Native damage
 // hooks run per receiver, so they cannot spend one charge after a whole area hit.
 [HarmonyPatch(typeof(CreatureCmd), nameof(CreatureCmd.Damage),
-    [typeof(PlayerChoiceContext), typeof(IEnumerable<Creature>), typeof(decimal), typeof(ValueProp),
-     typeof(Creature), typeof(CardModel), typeof(CardPlay)])]
+    [typeof(PlayerChoiceContext), typeof(IEnumerable<DamageTargetData>), typeof(decimal), typeof(ValueProp),
+     typeof(Creature), typeof(CardModel), typeof(CardPlay), typeof(ModifyDamageHookType)])]
 internal static class MercuriusIllusionDamagePatch
 {
-    private static void Prefix(ref IEnumerable<Creature>? targets, ValueProp props, Creature? dealer,
+    private static void Prefix(ref IEnumerable<DamageTargetData>? targetData, ValueProp props, Creature? dealer,
         out MercuriusIllusionPower[] __state)
     {
         __state = [];
-        if (!props.IsPoweredAttack() || targets is null) return;
-        var recipients = targets.ToList();
-        targets = recipients;
+        if (!props.IsPoweredAttack() || targetData is null) return;
+        // Retain the per-target hit effects when materializing a deferred batch.
+        if (targetData is not IReadOnlyList<DamageTargetData>) targetData = targetData.ToList();
+        var recipients = targetData.Select(data => data.target);
         IEnumerable<Creature> participants = dealer is null ? recipients : recipients.Append(dealer);
         __state = participants.Select(creature => creature.GetPower<MercuriusIllusionPower>())
             .OfType<MercuriusIllusionPower>().Distinct().ToArray();

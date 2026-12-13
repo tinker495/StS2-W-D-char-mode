@@ -1,4 +1,4 @@
-"""One skinned garment across the original back lining and two front-panel textures."""
+"""One skinned garment with a solid lining and a split front."""
 
 import bisect
 import math
@@ -6,8 +6,11 @@ from pathlib import Path
 
 from PIL import Image
 
+from mesh_grid import attachment_grid
 
-PANELS = ("coat_back", "coat_r", "coat_l")
+
+PANELS = ("coat_back", "coat_front")
+PANEL_BONES = ("coat_back", "coat_r", "coat_l")
 HEMS = ("skirt_hem_r", "skirt_hem_l")
 
 
@@ -16,10 +19,22 @@ def smooth(value):
     return u * u * (3 - 2 * u)
 
 
+# The painted strap slopes to (805, 906). Its last row of stitches must
+# follow the pelvis even as a raised knee draws the cloth sideways.
+WAIST = 904
+
+
+def fit_waist(x, y):
+    # Ease the outside fold over the lifted thigh while both ends of the
+    # panel stay registered to the painted waist and the original hem.
+    rise = 16 * smooth((x - 794) / 72) * smooth((y - 840) / (WAIST - 840)) * (1 - smooth((y - 1000) / 180))
+    return x, y - rise
+
+
 def binding(x, y):
     # The waist stays under the belt. The lateral handles are shared across
     # the lining and front; the middle of the lining can still carry its own drag.
-    hem = max(0.0, min(1.0, (y - 882) / 250))
+    hem = max(0.0, min(1.0, (y - WAIST) / 250))
     right = smooth((x - 614) / 266)
     center = 0.25 * 4 * right * (1 - right) * (1 - smooth((y - 1065) / 104))
     drop = smooth((y - 1169) / 175)
@@ -37,16 +52,21 @@ class Garment:
     def __init__(self, parts):
         rects = [p["rect"] for p in parts if p["name"] in PANELS]
 
-        def coordinates(axis):
+        def coordinates(axis, seam=None):
             edges = {v for r in rects for v in (r[axis], r[axis] + r[axis + 2])}
-            return sorted(edges | set(range(math.ceil(min(edges) / 40) * 40, max(edges), 40)))
+            grid = set(range(math.ceil(min(edges) / 40) * 40, max(edges), 40))
+            if seam is not None:
+                # Keep the existing mesh density and both panels' crop edges.
+                grid.discard(round(seam / 40) * 40)
+                grid.add(seam)
+            return sorted(edges | grid)
 
         self.xs = coordinates(0)
-        self.ys = coordinates(1)
+        self.ys = coordinates(1, WAIST)
         self.pattern = {p["name"]: p for p in parts}
 
     def witness(self, x, y):
-        """Barycentric contributions of the very triangles used in all three meshes."""
+        """Barycentric contributions of the very triangles used in both meshes."""
         c = min(len(self.xs) - 2, max(0, bisect.bisect_right(self.xs, x) - 1))
         r = min(len(self.ys) - 2, max(0, bisect.bisect_right(self.ys, y) - 1))
         left, right = self.xs[c : c + 2]
@@ -59,10 +79,11 @@ class Garment:
         )
         record = {}
         for px, py, bary in corners:
+            vx, vy = fit_waist(px, py)
             for name, w in binding(px, py):
                 sx, sy, sw = record.get(name, (0, 0, 0))
                 q = w * bary
-                record[name] = (sx + q * px, sy + q * py, sw + q)
+                record[name] = (sx + q * vx, sy + q * vy, sw + q)
         return record
 
     def register_material(self, images):
@@ -77,16 +98,21 @@ class Garment:
                 result = []
                 for py in range(start, end, step):
                     if y <= py < y + h:
-                        bounds = solid.crop((0, py - y, w, py - y + 1)).getbbox()
+                        row = solid.crop((0, py - y, w, py - y + 1))
+                        bounds = row.getbbox()
                         if bounds:
-                            result.append((x + bounds[0], x + bounds[2] - 1, py))
+                            left, _, right, _ = bounds
+                            if name == "coat_front":
+                                # Start at the slit, after the opposite tail.
+                                left = row.tobytes().rfind(b"\x00", 0, right) + 1
+                            result.append((x + left, x + right - 1, py))
                 return result
 
         # The near front's cream band has two genuine painted edges. Track the
         # outward half; a bent thigh can emerge inside the front opening.
         self.right_edge = [
             self.witness(0.26 * inside + 0.74 * outside, y)
-            for inside, outside, y in spans("coat_l", 925, 1336, 12)
+            for inside, outside, y in spans("coat_front", 985, 1336, 12)
         ]
         self.leg_edges = [
             (name, [(x, y) for left, right, y in spans(name, start, end, 17) for x in (left, right)])
@@ -106,7 +132,7 @@ class Garment:
         # The knee and hem handles share a waist pivot and neutral (downward)
         # axis, so their local transforms can be evaluated directly in that frame.
         matrices = {"pelvis": (1, 0, 0, 1, 0, 0)}
-        for name in (*PANELS, *HEMS):
+        for name in (*PANEL_BONES, *HEMS):
             sx, sy = pose.scales.get(name, (1, 1))
             a = math.radians(pose.angles.get(name, 0))
             cs, sn = math.cos(a), math.sin(a)
@@ -158,18 +184,9 @@ class Garment:
         # Each crop is a rectangular subset of the same triangulation, including
         # crop boundaries. Thus a painted point on either side of a seam uses
         # exactly the same three vertices, barycentric coordinates and skinning.
-        rim = (
-            [(0, c) for c in range(c1 + 1)]
-            + [(r, c1) for r in range(1, r1 + 1)]
-            + [(r1, c) for c in reversed(range(c1))]
-            + [(r, 0) for r in reversed(range(1, r1))]
-        )
-        verts = rim + [(r, c) for r in range(1, r1) for c in range(1, c1)]
-        index = {key: i for i, key in enumerate(verts)}
-        uvs, weights, triangles = [], [], []
-        for r, c in verts:
+        def project(r, c):
             px, py = xs[c], ys[r]
-            uvs.extend([(px - x) / width, (py - y) / height])
+            fx, fy = fit_waist(px, py)
             bones = []
             for name, weight in binding(px, py):
                 if weight <= 0:
@@ -177,16 +194,13 @@ class Garment:
                 bx, by = canvas.bones[name]["pivot"]
                 angle = math.radians(canvas.rotation[name])
                 cs, sn = math.cos(angle), math.sin(angle)
-                dx, dy = px - bx, by - py
+                dx, dy = fx - bx, by - fy
                 bones.append(
                     {"bone": name, "x": dx * cs + dy * sn, "y": -dx * sn + dy * cs, "weight": weight}
                 )
-            weights.append(bones)
-        for r in range(r1):
-            for c in range(c1):
-                a, b, d, e = index[r, c], index[r, c + 1], index[r + 1, c], index[r + 1, c + 1]
-                triangles.extend((a, b, e, a, e, d))
-        return {"type": "mesh", "uvs": uvs, "weights": weights, "triangles": triangles, "hull": len(rim)}
+            return (px - x) / width, (py - y) / height, bones
+
+        return attachment_grid(r1, c1, project)
 
 
 def support_garment(pose):
@@ -201,9 +215,9 @@ def support_garment(pose):
     origin = bones["pelvis"]["pivot"]
     room = pose.scales.get("coat_back", (1, 1))[1]
     if room < 1:
-        compression = sum(pose.scales[n][1] for n in PANELS) / 3
-        average = sum(pose.angles.get(n, 0) for n in PANELS) / 3
-        for name in PANELS:
+        compression = sum(pose.scales[n][1] for n in PANEL_BONES) / 3
+        average = sum(pose.angles.get(n, 0) for n in PANEL_BONES) / 3
+        for name in PANEL_BONES:
             pose.angles[name] = average
             pose.scales[name] = (1, compression)
     ankles = {}

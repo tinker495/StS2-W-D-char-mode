@@ -2,7 +2,9 @@
 
 ## Windows Invocation
 
-Run from the repository root. The local wrapper is off PATH.
+For a Realta pose, grip, overlap or playback comparison, start with [motion ownership](/docs/characters/realta/animation-sources.md#motion-routing). Use `rigc-motion` for authored keys and `rig-pose` for retargeting a recorded body sequence.
+
+Run from the repository root. Invoke `& $rig @arguments` within PowerShell. Passing the wrapper to `powershell.exe -File` makes Windows PowerShell parse `--out` as an ambiguous common parameter.
 
 ```powershell
 $rig = Join-Path '.tools' 'rig-c/setup/run.ps1'
@@ -30,6 +32,8 @@ Before parting a flat PNG, run `python scripts/inspect_rigc_source.py <source.pn
 
 Preserve visible source pixels through deterministic layer decomposition and `@rig-c/parts` (`& $rig rig-parts ...`) rather than redrawing whole parts from scratch with an image generator; use image generation only to inpaint occluded joint ends, backings, and alternate hand/expression states. Per [ADR-0008](/docs/adr/0008-native-spine-rigs-and-artifact-refresh.md), `rig-c` (`4.3` assertions and 24 fps `--folds` verification) serves as the authoring gate for native `SpineSprite` (`4.2` `.spjson` + `.spatlas` + `SpineSkeletonDataResource`) targets across `combat`, `merchant`, and `char_select_bg`, and any update to the local `rig-c` packages requires syncing `.agents/skills/` via `rigc skills install --copy` and rebuilding tracked rig outputs in the repository.
 
+For an alternate hand or expression, a new pose-specific drawing or a visible repair, [assemble the replacement in context](codex-cutout-rig.md#assemble-before-extracting-a-replacement) before extracting any part. Use the full figure to judge gesture and paint style. A connected wrist can still have an implausible hand or the wrong highlight.
+
 ## Loose Parts and First Motion
 
 When parting is ready, set `$package` to the directory containing the loose `parts` directory and run this before compiling. This stage needs Python, Pillow, NumPy and SciPy.
@@ -50,6 +54,8 @@ Before authoring the full clip set, write a short `joint_probe` clip in a scratc
 Use actual touching slot names in `$jointPairs`. Inspect the stressed frames and the affected slots for folds, joint gaps and foreign material exposed from the covered surfaces. Compare the same poses after a correction. See the [cutout motion review matrix](cutout-motion-review.md#review-matrix) for what to inspect. Use the full package check when the delivery clips are ready.
 
 ## Render and Verify
+
+For Realta, use [single-clip observation](/docs/characters/realta/animation/reproduction.md#compare-native-playback) while adjusting a pose. Run `dev.ps1 anim all -Variant both -InspectSeams` for [full contact coverage](/docs/characters/realta/animation/reproduction.md#inspect-overlaps-and-handoffs). The mounted PCK has its own attachment keys and can be inspected separately.
 
 - Pass `--candidate <build-dir>` and one `--animation <name>` per `rigc render` invocation. Use a fresh `--out <dir>` for each clip to preserve its `frames.json`.
 - Use `--preroll 1` for loops with physics. It wraps the track at `t == duration` to the pose at `t == 0`. Leave preroll off one-shots to retain their final pose.
@@ -88,5 +94,5 @@ The [WebP exporter](/scripts/render_rigc_preview.py) uses Pillow and the recorde
 - **Bone inheritance**. With `inherit: "noRotationOrReflection"`, author the desired world-facing rotation directly. Use `rotation: 0.0` for a flat boot and omit parent-angle subtraction.
 - **Segment weighting**. Repeat `{"bone": ..., "from": ..., "to": ...}` for one bone to cover several segments. Each vertex uses the nearest segment for that bone. Routing the front hat brim through several segments on the hat base keeps that brim attached to the back of the hat.
 - **Alpha clipping**. Supply all six `alphaClip` fields (`skin`, `slot`, `attachment`, `alpha`, `tolerance`, `maxVertices`) and one alpha island without holes.
-- **Draw order**. Offsets are evaluated in ascending setup-slot index order. Compute each offset from the setup order.
+- **Draw order**. Encode the [anatomical arm order](/ARTS.md#51-combat-rest-and-merchant-standing-art) back to front in the setup slots. Unkeyed clips and the end of a mix fall back to this order. Compute prop and pose offsets from setup and emit them in ascending setup-slot index order.
 - **Review manifest**. Required keys are `schema: "rig-review/1"`, `id`, `title` and string `revision`. Set `model` to the compiled `.model.json` for playback. Declare IDs in `animations` and `references` before using them in `checkpoints`. File paths are literal package-relative paths with forward slashes and no `..`, encoding, query, or fragment. Omit unused `axes` and `producer`.

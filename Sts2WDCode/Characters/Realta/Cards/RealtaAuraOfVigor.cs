@@ -17,7 +17,11 @@ public sealed class RealtaAuraOfVigor() : RealtaSpellCard(2, CardType.Skill, Car
     {
         decimal amount = DynamicVars["VigorPower"].BaseValue;
         await PowerCmd.Apply<VigorPower>(choiceContext, Owner.Creature, amount, Owner.Creature, this);
-        if (SpellActive && Owner.Creature.HasPower<WeakPower>()) await PowerCmd.Remove<WeakPower>(Owner.Creature);
+        if (SpellActive && Owner.Creature.HasPower<WeakPower>())
+        {
+            PlaySpellCast();
+            await PowerCmd.Remove<WeakPower>(Owner.Creature);
+        }
     }
 
     protected override void OnUpgrade() => DynamicVars["VigorPower"].UpgradeValueBy(4m);

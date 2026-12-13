@@ -1,7 +1,10 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://Sts2WD/scenes/shared/spine_rig_mount.gd" id="1_mount"]
-[ext_resource type="PackedScene" path="res://Sts2WD/scenes/shared/ground_shadow.tscn" id="2_shadow"]
+[ext_resource type="PackedScene" path="res://Sts2WD/scenes/realta/ground_contacts.tscn" id="2_shadow"]
+[ext_resource type="Script" path="res://Sts2WD/scenes/realta/blade_turn.gd" id="3_turn"]
+[ext_resource type="Script" path="res://Sts2WD/scenes/realta/attack_motion.gd" id="4_attack"]
+[ext_resource type="Script" path="res://Sts2WD/scenes/realta/glaive_flight.gd" id="5_flight"]
 
 [node name="RealtaCombat" type="Node2D"]
 script = ExtResource("1_mount")
@@ -21,10 +24,16 @@ blink_animation = "blink_loop"
 blink_base_animation = "idle_loop"
 mount_mode = "replace_self"
 
+[node name="GlaiveFlight" type="Node2D" parent="Visuals"]
+script = ExtResource("5_flight")
+
 [node name="GroundShadow" parent="Visuals" instance=ExtResource("2_shadow")]
-show_behind_parent = true
-position = Vector2(0, -147)
-scale = Vector2(4.35, 4.35)
+
+[node name="BladeTurn" type="Node" parent="Visuals"]
+script = ExtResource("3_turn")
+
+[node name="AttackMotion" type="Node" parent="Visuals"]
+script = ExtResource("4_attack")
 
 [node name="Bounds" type="Control" parent="."]
 unique_name_in_owner = true

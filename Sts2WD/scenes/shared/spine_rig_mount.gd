@@ -150,11 +150,8 @@ func mount_spine_placeholder() -> void:
 	spine_sprite.name = orig_name
 	spine_sprite.transform = self_2d.transform
 
-	var children_to_move := get_children()
-	for child in children_to_move:
-		remove_child(child)
-		spine_sprite.add_child(child)
-
+	# replace_by moves the children after the sprite has joined the scene,
+	# so their existing owner stays an ancestor throughout the transfer.
 	unique_name_in_owner = false
 	replace_by(spine_sprite)
 	if saved_owner != null:

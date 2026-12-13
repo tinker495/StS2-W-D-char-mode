@@ -7,7 +7,7 @@ Use this one-shot instruction when converting an approved standing image into a 
 - `IDENTITY_IMAGE`: `docs/characters/<char>/base.png`.
 - `POSE_IMAGE`: the target character's approved full-resolution standing/combat reference (`docs/characters/<char>/base.png` or the standing pose defined in `<char>-assets.md`). Existing combat/merchant edits start from the character's tracked production layout and part images (see `<char>`'s `animation-sources.md`, such as Realta's [production layout and part images](/docs/characters/realta/animation-sources.md#inputs-and-ownership)).
 - `OUTPUT_DIRECTORY`: a fresh Git-ignored directory under `docs/characters/<char>/drafts/`.
-- Goal: transparent parts, explicit ownership and rig manifests, native Godot playback, and an evidence-backed comparison with official combat and scene variants. Resolve actual clip names from the runtime; the observed official set is `idle_loop`, `attack`, `hurt`, `cast`, `die`, and `relaxed_loop`.
+- Goal: transparent parts, explicit ownership and rig manifests, native `SpineSprite` playback, and a comparison with official combat and scene variants. Resolve the trigger names and loaded clips separately. A single trigger can select a window within a longer track.
 - Start with a reviewable standalone candidate. Promote assets or replace the runtime scene only when the user's requested scope authorizes application. Installation is a separate action.
 
 ## 1. Inspect the actual integration contract
@@ -16,9 +16,7 @@ Read the domain documentation before exploring code. Locate the character's visu
 
 Read the character's scene path, required `Node2D` layout markers (`Bounds`, `CenterPos`, `IntentPos`, `OrbPos`, `TalkPos`, `FormVfx`), `Visuals` container transform, and scene contract from the target's `animation-assets.md` (for example, Realta's [runtime asset guide](/docs/characters/realta/animation-assets.md)).
 
-Find actual attack, damage, death, and return-to-idle dispatch before wiring clips. A playable standalone `AnimationPlayer` does not establish that game events invoke it. If the framework dispatch is unresolved, deliver the standalone candidate and state that limit explicitly.
-
-Confirm the installed framework's [non-Spine dispatch contract](/docs/research/sts2-cutout-runtime-contract.md) before promotion: non-Spine rigs must supply BaseLib clip aliases (`idle`/`relaxed`/`powerup`, with merchant `idle` mapped to the merchant pose), explicit completion transitions back to idle, a `revive` clip (because custom player discovery suppresses the 0.2 s default fade fallback even when `revive` is missing), an intentional death wait, and custom bridging for rest Act/light-off and non-combat game-over. Because combat/rest factories replace the original scene root, place persistent controllers below a retained child such as `Visuals`.
+Trace attack, damage, death and return-to-idle dispatch before wiring clips. Follow [ADR-0008](/docs/adr/0008-native-spine-rigs-and-artifact-refresh.md) and the [local rig-c workflow](rig-c-local.md). In BaseLib 3.4.8, `HasSpineAnimation` puts the mounted combat sprite on the native animator path. See [Realta’s factory and trigger contract](/docs/characters/realta/animation-api.md) for retained children, the merchant conversion and the independent rest-site lighting bridge. A standalone render cannot establish that the game factory binds the same track.
 
 ## 2. Preserve visible pixels; generate only missing artwork
 
@@ -28,13 +26,29 @@ Open both local inputs with `view_image` before generation. Pass their real path
 
 Use the base as the identity and rendering anchor, and the selected combat image as the parting target. Preserve the setup pose, face, equipment construction, proportions, and palette. For an authorized clip that needs a distinct pose, such as seated rest or a grounded death pose, author a pose-specific drawing while preserving character identity.
 
-First assign the existing image's visible pixels to named ownership masks. Keep all parts on the same source canvas and store masks, pivots, parents, and draw order in one manifest. For a defective joint, regenerate the affected component and compare it with the visible source pixels in the assembled pose.
+First assign the existing image's visible pixels to named ownership masks. Keep all parts on the same source canvas and store masks, pivots, parents, and draw order in one manifest. Start the setup stack with the [anatomical arm order](/ARTS.md#51-combat-rest-and-merchant-standing-art) so every motion inherits the same depth across clothing, even when a clip has no explicit layer keys.
 
-Begin with head+hat, torso, rear coat, both upper arms, both forearms, gripping hand, thighs, shins, feet, and one rigid weapon. Split the ribbon only if its motion needs independence. Use viewer-left/right names. A small rest motion can instead use a continuous UV mesh around a few controls, preserving hand-to-face contact without cutting that contact apart.
+Inspect both sides of every newly exposed overlap. Hide the sleeve to check the waist, then hide the waist to check the sleeve. The original painting may supply the entire belt while leaving a belt-shaped notch in the cuff. Restore the covered material on its own layer, extending the registered crop if needed while keeping joint pivots fixed. Check the parts apart and together through the widest separation and rotation.
+
+Check the whole material wherever it crosses a layer boundary. A face crop and a moving lock can both contain hair cut to the curve of a fur collar. Moving just one behind the fur leaves the same notch on the other. Hide the collar and inspect the assembled hair on light and dark backgrounds, then restore the collar and check the ears, neckline and tips at the largest head turn. Keep the inner hair attached to the skull so the delayed ends cannot pull the fill away from the jaw.
+
+Begin with head+hat, torso, rear coat, both upper arms, both forearms, gripping hand, thighs, shins, feet, and one rigid weapon. Split the ribbon only if its motion needs independence. Use [anatomical names](/docs/conventions/characters/naming.md#paired-limb-and-part-naming) for paired parts. The character’s right side keeps `_r` and the left side keeps `_l` through crossed poses and mirrored playback. A small rest motion can instead use a continuous UV mesh around a few controls, preserving hand-to-face contact without cutting that contact apart.
 
 Inspect both setup and extreme poses. Use the image tool to paint missing joint ends, the coat behind legs/weapon, or a pose-specific cel that cannot be made by rotating the original surfaces. Preserve original visible pixels over separate underpaint where practical. If a whole component must be redrawn for continuity, state which component changed and compare the new silhouette. Generated canvas position, scale, alpha and exact identity are not guaranteed; inspect and register the returned component explicitly.
 
-Prompt template:
+### Plan the contact in the full figure
+
+Pose the real parts at preparation, the defining contact or release, and recovery. Compare these three whole figures at a fixed scale. Identify the supporting foot or seat, the leading gesture and the point the eyes follow. A grounded cast can read through the shoulders, gaze and fingertips. A change of support needs a reason in the action.
+
+Check limb length and elbow placement from the shoulder through the wrist to the contact. For a seated hand, establish the knee and torso depth before drawing the glove. If the forearm appears too long, reconsider the bend and foreshortening before stretching the existing mesh. Keep a working drawing when the contact and silhouette already read.
+
+### Assemble before extracting a replacement
+
+For alternate hand and expression states, cuffs and visible clothing repairs, put the approved full-body painting beside the target full-body render at matching scale. Add the actual contact close-up and the separable artwork alongside them. Keep sleeve, bracer, hand and prop at their real relative sizes. A thinner stand-in changes the finger curl.
+
+Generate the contact in context and extract only the material that must move independently. Keep corresponding assembled poses and pieces on the same sheet with clear gutters. Register each piece against the original joints. Replay the approach, contact and release at game size, checking the thumb opening, fingertip overlap and wrist thickness. Compare the new paint against both gloves and the leather pouch for line weight, shadow and shine. For expressions, compare the face within the hair and hat silhouette.
+
+Use this template for an isolated hidden-surface fill.
 
 ```text
 Use case: identity-preserve / precise-object-edit.
@@ -59,62 +73,39 @@ Part extraction is expressly part of this workflow: extract atlas components int
 
 ## 3. Record placement and joint ownership
 
-Use a manifest in native Godot coordinates: pixels, +X right, +Y down, positive clockwise rotation in radians. Record each part's PNG, parent joint, source-pixel pivot, attachment scale, local position, and absolute draw order. Specify canvas size and ground anchor.
+Register every PNG, parent joint, pivot, scale and crop offset on one source canvas in pixels, with +X right and +Y down. Keep the ground anchor and setup slot order explicit. Convert once at the authoring boundary to the Spine coordinate and rotation conventions used by the rig. Preserve setup-relative transforms when mapping a posed joint back to its parent.
 
 Generated parts are redrawn approximations, not lossless segmentation. SIFT/RANSAC may suggest placements for unchanged textured regions, but cannot guarantee exact transforms, infer hidden joints, or establish occlusion reliably. Manual reviewed anchors and draw order are the default. Record any drift from the original as unresolved rather than calling it an exact reconstruction.
 
 Check semantic ownership at every boundary: coat fur on a leg creates a moving white shard; straw on a coat leaves an orange streak when the weapon moves. A pixel-perfect setup reconstruction alone cannot detect either error. Alpha/color-assisted masks may help a reviewed source-specific extraction, but are not a general semantic segmenter.
 
-Draw by tree order, not `z_index`. Godot draws canvas items in tree order within a canvas layer, and any positive `z_index` (relative or absolute) lifts parts above sibling game UI such as health bars. Keep every part at z 0 and order the children; a weapon parented under bones draws at its `Skeleton2D`'s slot. Do not use `top_level` for a released prop: it leaves the parent's modulate/visibility chain, so game fades miss it; express the target in the bone's local space instead. Parent the weapon to a grip joint under the gripping forearm; confirm the grip through the complete animation range.
+Use Spine setup slots for depth within the character. Apply draw-order keys at crossings and check the first mixed frames afterwards. Keep the sprite at canvas Z 0 so the game UI remains visible. Keep released props under the same visibility and modulation chain so fades affect the whole figure. Verify the handoff and front-to-back order through the final hold.
 
-## 4. Build a native Godot rig
+## 4. Build the native Spine rig
 
-Create a `Node2D` scene root and a `Sprite2D` compatibility child named `Visuals` where the real integration needs it. Keep `Visuals.visible = true` and its modulation opaque: hiding/modulating the parent also affects descendants. An empty texture is sufficient for the container. Attach an ordinary `Node2D` joint hierarchy and one `Sprite2D` per part. Use `Skeleton2D`/`Bone2D` only when their actual features are needed.
+Author bones, slots, attachments and motion with [rig-c](rig-c-local.md). Build hip → torso → head/arms, hip → legs/coat and forearm → grip. Keep each texture’s crop offset separate from the parent-local joint transform. Use a planted target and a two-bone solve while the leg bears weight. Release the target for an intentional step or fall.
 
-Build hip → torso → head/arms, hip → legs/coat, forearm → grip → weapon. Put source-pixel pivot offsets on the sprite, separate from the joint's parent-local transform. Use unit animation scale; rotate/translate individual joints instead of squashing the complete standing image.
+Weight meshes across anatomically connected surfaces. A forearm passing the coat must leave the coat in place. Restrict triangles to occupied regions, retain topology through timing edits and keep rigid surfaces separate from cloth. Check prop clearance at keys and between keys in source coordinates. Correct the grip path when the prop crosses the floor unintentionally and recheck the adjacent anticipation and recovery.
 
-Use a planted foot target and two-bone solve for supported poses, then bake its result. Release the foot for intentional stepping/falling. For continuous seams use local `Polygon2D`/`Skeleton2D` weights only across anatomically connected parts. Do not infer bone connectivity from 2D proximity: a casting forearm next to the coat must not pull that coat. Restrict triangles to each texture's occupied region; a full-canvas grid duplicated for every layer wastes work. Retain topology and weights between timing edits.
+Key expressions, effects, attachments and draw order with the motion. Inspect both sides of every change and interrupt the action during a change. A held final silhouette can hide an abrupt handoff. Resolve effect time separately from clip length using the character’s [event and delay contract](/docs/characters/realta/animation-api.md). Let headwear, ribbons and coat settle after the torso.
 
-Separate rigid metal/weapon shapes, flexible cloth, and pose-specific attachments. A prone drawing may solve a final silhouette but does not solve the transition into it; inspect the frames immediately before and after an attachment change. Avoid hiding a pop with a long crossfade or declaring a good final still a finished death animation.
+Compile the Spine 4.3 model, inspect the mesh folds and export the game’s 4.2 `.spjson`, `.spatlas` and aligned atlas pages. Mount the `SpineSkeletonDataResource` on `%Visuals` through the [shared mount](/Sts2WD/scenes/shared/spine_rig_mount.gd). Preserve the target’s scene markers and place persistent controls under the child retained by the game factory. Follow the [scene mapping](/docs/characters/realta/animation-assets.md#current-scene-and-property-connections) for combat, merchant and character select.
 
-Write an `AnimationLibrary` and `AnimationPlayer`. Author setup/reset values for every animated property; include those properties in each clip so switching from hit/death cannot leave stale transforms. `idle` loops with restrained upper-body breathing and planted feet. `attack` uses anticipation, a readable swing, and recovery. `hit` recoils and returns. `die` settles into a nonlooping final pose; revival/reset is explicit. Use Godot interpolation deliberately, and distinguish a linear first draft from a finished eased animation.
-
-Let the native player own clip state and time. A script that calls `seek()` every frame can display correct previews while overriding external `Play()` calls. Bake joint motion and key any attachment-controller state/time on the same player; reserve `seek()` for scrubbing. Observe automatic return with `advance()` and the real engine clock, since seeking to a clip's end does not exercise completion. Repeated `play()` of the already-playing clip does not establish a fresh time-zero sample: stop/reset or observe accumulated time explicitly.
-
-Resolve adjacent resources relative to the script directory and reimport after relocation. Follow the [runtime contract](/docs/research/sts2-cutout-runtime-contract.md) for retained-child controller placement, alias mapping, return-to-idle transitions, and explicit `revive` / mid-fade interruption checks.
-
-Check prop clearance numerically: transform the rigid weapon's alpha pixels by FK at every key and at interpolation quarter-points and compare with the source floor. When it fails, redesign the grip path first (lift during wind-up and recovery); a per-key angle correction that spreads into the anticipation or the event pose is a regression. Put expressions and VFX (texture swaps, trail/sigil alpha and scale) on the same player as the joints, and key their defaults at t=0 of every clip so an interrupted clip never leaves a stale face or effect.
-
-Resolve effect time separately from clip length. Observed official characters default to `AttackAnimDelay = 0.15`, while custom attacks and casts override delays to match their actual contact or release frame; check the character's `animation-api.md` (such as Realta's [model and clip timings](/docs/characters/realta/animation-api.md)) whenever a motion changes. Offset secondary attachments (headwear, ribbons, coats) to settle after the torso. Keep combat, merchant, rest (including Act lighting variants), and selection compositions distinct.
-
-Native Godot data requires no Spine conversion. Only if importing a verified Spine schema, convert Y and rotation signs once, respecting setup-relative translation/rotation, multiplicative scale, attachment transforms, draw-order timelines and curve semantics. Record the schema/version and supported features. Negating all numbers is not a complete Spine importer; unsupported meshes, constraints or timelines must be reported.
+Let the native animation state advance in gameplay. Reserve manual time samples for inspection. Exercise the actual queued return to idle, blink suspension and restoration, interruption, repeated actions, and the nonlooping death hold. Seeking directly to a final pose skips completion and mixing.
 
 ## 5. Verify and report
 
-Use the [motion review matrix](cutout-motion-review.md) for each affected action and record evidence for every applicable row. For Realta, `dev.ps1 anim` compiles the registered rig-c inputs, applies the native resources, imports and checks the game scene, then captures both variants when requested. Its package mode reads the PCK independently. [Animation procedure](/docs/characters/realta/animation/reproduction.md)
+Use the [motion review matrix](cutout-motion-review.md) for each affected action. Realta’s [reproduction procedure](/docs/characters/realta/animation/reproduction.md) covers native captures, isolated layers, event neighbours and optional seam diagnostics. Record the clip, time, active drawing, renderer and engine version. Inspect at 240×360, in the actual game composition and enlarged on light and dark backgrounds. Save normal-speed playback and the original comparison. Compare to the approved painting and the corresponding official scene with a fixed camera.
 
-Serialize scalar rotation key values as floating-point literals, including `0.0`. Sample actual joint properties during playback; integer-valued keys can round small rotations to zero even when clip names and durations load correctly.
+At each verification iteration, consult a relevant external primary source and connect its technique to the defect. Keep the source, technique, edits, timing and unresolved defects in ignored working records. Prefer one shared source-coordinate manifest, local regeneration and topology reuse. Follow the [documentation rules](/AGENTS.md#shared-documentation) for applied decisions and [test ownership](test-ownership.md) for exploratory observations.
 
-Load and instantiate the candidate with the repository's Godot version. Exercise every clip and inspect setup, overlap, grip, planted feet, clipping and silhouette on light/dark backgrounds at 240×360. Save an animated preview and the original comparison. Treat exploratory scripts and rendered observations as informal verification, not new acceptance tests; preserve all protected tests and validators.
+For runtime promotion, preserve bounds and dispatch, run the repository build, import and PCK workflow, and verify that the resources instantiate. Check the packaged scenes in a fresh host without the source project’s import cache. This covers resource loading and native clips. Verify game factory conversion and gameplay separately. Keep experiments, review images and official references out of the package.
 
-Use actual Godot renders for final comparisons. The Python preview is useful during extraction but is not evidence of engine playback. Compare with official resources for the same scene, using a fixed camera throughout each clip; include normal-speed sequences, event-time poses and attachment-transition neighbors. Record the active installation version and renderer for each capture.
-
-At every verification iteration, open a relevant external primary source and connect its technique to the current defect. Keep the source, tested approach, edits, renders, timing, and remaining defects in the task's working records. Prefer one shared source-coordinate manifest, local regeneration, and topology reuse. Use the [shared documentation rules](/AGENTS.md#shared-documentation) when recording an applied decision.
-
-For runtime promotion, preserve markers/bounds and the verified framework dispatch, run the repository build/import/PCK workflow, and verify resources instantiate. Run gameplay checks if available. A successful C# build alone verifies neither imported textures nor event playback. For standalone draft-only work, compile/package the candidate only as necessary; installation is not implied.
-
-Prefer baking the authored rig into a `.tscn` (bones, skinned polygons, AnimationPlayer with aliases, `next` and `autoplay`) and keeping only a small controller script for state a value track cannot express. Trim fully transparent margins from part textures and record their source-canvas offsets in one manifest; downscale VFX painted far larger than displayed. Realta's implementation is the reference: [animation-sources.md](/docs/characters/realta/animation-sources.md).
-
-Raw JSON loaded by `FileAccess` needs explicit non-resource export inclusion. Dynamically constructed texture/script paths also need inclusion when exporting selected resources. Build an isolated candidate PCK and mount it in a fresh host project without the source project's import cache; render the loaded candidate and exercise the actual clip names. This demonstrates packaged resource loading, not BaseLib factory conversion or gameplay. Do not promote unused experiments, captures, or official research artwork into the package.
-
-Report saved artifacts, prompt location, rig hierarchy, parts/Z order, clips, observed visual defects, actual checks run, and unverified game integration. Human approval of visual quality remains separate from successful loading.
+Report saved artifacts, prompt location, rig hierarchy, parts and Spine slot order, clips, observed visual defects, actual checks run, and unverified game integration. Human approval of visual quality remains separate from successful loading.
 
 ## Primary engine references
 
-- [Godot 4.5 cutout animation](https://docs.godotengine.org/en/4.5/tutorials/animation/cutout_animation.html): hierarchy and pivots.
-- [Godot 4.5 AnimationPlayer](https://docs.godotengine.org/en/4.5/classes/class_animationplayer.html): native clip playback.
-- [Godot 4.5 CanvasItem](https://docs.godotengine.org/en/4.5/classes/class_canvasitem.html): inherited visibility/modulation and Z ordering.
-- [Esoteric asset preparation](https://eu.esotericsoftware.com/blog/How-to-cut-your-assets-for-animation): hidden surfaces, joint overlap and motion-driven decomposition.
-- [Spine mesh attachments](https://esotericsoftware.com/spine-meshes): topology, weights, vertex economy and destructive Trace/Generate caveats.
-- [Godot 4.5 2D skeletons](https://docs.godotengine.org/en/4.5/tutorials/animation/2d_skeletons.html): weighted geometry and internal vertices; verify the version-marked tutorial in the actual engine.
-- [Official animation comparison](/docs/research/sts2-official-animation-comparison.md): local resource evidence, scene differences and external workflow research.
+- [Godot 4.5 CanvasItem](https://docs.godotengine.org/en/4.5/classes/class_canvasitem.html) covers inherited visibility, modulation and Z ordering.
+- [Esoteric asset preparation](https://eu.esotericsoftware.com/blog/How-to-cut-your-assets-for-animation) covers hidden surfaces and joint overlap.
+- [Spine mesh attachments](https://esotericsoftware.com/spine-meshes) explains topology and weights.
+- [Official animation comparison](/docs/research/sts2-official-animation-comparison.md) records scene differences and resource evidence.

@@ -1,31 +1,22 @@
-"""Bake the seven independent performance clips for Realta's base-painting rig."""
+"""Bake Realta's combat, blink and merchant performances from the registered painting."""
 
 from __future__ import annotations
-
-from wrist_seams import seat_cuffs
 
 import argparse
 import json
 import math
 from pathlib import Path
 
-from author_rig import CanvasRig, GLOVE_ROLL, channel, motion, save_json, shortest, weapon_flip_tracks
+from attacks import attack_timeline
+from author_rig import (
+    CanvasRig, FAR_HAND_ROLL, NEAR_GRIP_AXIS, REST_FOREARM, REST_PALM,
+    channel, face, motion, save_json, shortest, slot_order, spark_tracks,
+)
 from garment import support_garment
 from kinematics import Ground, Pose, add, delta, heading, turn
-from sampling import Phrasing, bake, sample_times
-
-
-FEATURES = ("eye_r", "eye_l", "mouth")
-PROP = ("weapon", "ribbon", "ribbon_long", "ribbon_short")
-
-
-def smooth(value):
-    value = max(0.0, min(1.0, value))
-    return value * value * (3 - 2 * value)
-
-
-def mix(a, b, weight):
-    return a + (b - a) * weight
+from sampling import Phrasing, bake, mix, sample_times, smooth
+from spell_attack import SpellAttack
+from throws import glaive_throws
 
 
 def breath(t, period, lag=0):
@@ -38,22 +29,11 @@ def wave(t, period, lag=0):
     return math.sin((t - lag) * phase) - math.sin(-lag * phase)
 
 
-def face(eyes, mouth=None):
-    mouth = eyes if mouth is None else mouth
-    return [
-        channel(name, "attachment", [(max(0, time - 0.000001), state) for time, state in keys], slot=True)
-        for name, keys in zip(FEATURES, (eyes, eyes, mouth))
-    ]
-
-
 class Performance:
     def __init__(self, canvas, images):
         self.canvas = canvas
         self.bones = canvas.bones
         self.ground = Ground(canvas, images)
-        lead_boot = next(hull for name, _, hull in self.ground.items if name == "boot_l")
-        self.lead_sole = lead_boot - self.bones["foot_l"]["pivot"]
-        self.lead_sole_depth = max(self.lead_sole[:, 1])
         self.rig = canvas.build(images)
         self.slots = [item["name"] for item in self.rig["slots"]]
         self.rig["events"] = {
@@ -63,11 +43,11 @@ class Performance:
             "weapon_release": {},
         }
 
-    def planted(self, pose, right=0.0, left=0.0):
-        for side, shift in (("r", right), ("l", left)):
+    def planted(self, pose):
+        for side in ("r", "l"):
             upper, lower, foot = (f"{prefix}_{side}" for prefix in ("thigh", "shin", "foot"))
             ankle = self.bones[foot]["pivot"]
-            pose.solve_two(upper, lower, foot, (ankle[0] + shift, ankle[1]))
+            pose.solve_two(upper, lower, foot, ankle)
             pose.orient(foot, 0.0)
 
     def grip(self, pose, dx, dy, hand, shaft, slide=0.0, slide_x=None):
@@ -86,43 +66,72 @@ class Performance:
         at = self.bones["hand_l"]["pivot"]
         pose.solve_two("upper_arm_l", "forearm_l", "hand_l", add(at, (dx, dy)), bend=bend)
         pose.orient("hand_l", turn_angle)
+        # Let the fur roll over the outside of the folded elbow without
+        # shifting the wrist from the two-link solution.
+        fold = smooth((pose.angles["forearm_l"] - 8) / 58)
+        pose.moves["sleeve_l"] = turn((-30 * fold, 10 * fold), -pose.angles["forearm_l"])
 
     def idle(self, t):
         p = Pose(self.canvas)
-        b = breath(t, 2.6)
-        p.moves["chest"] = (0.8 * b, -5.3 * b)
-        p.angles.update(chest=0.62*b, head=-0.85*breath(t, 2.6, .10), hat=.36*breath(t, 2.6, .16),
-                        hat_tip=-1.7*wave(t, 2.6, .26), hair_r=.9*wave(t, 2.6, .14),
-                        hair_l=-1.2*wave(t, 2.6, .19), upper_arm_l=.43*b, forearm_l=-.8*b,
-                        hand_l=1.5*breath(t, 2.6, .14), coat_r=.48*wave(t, 2.6, .21),
-                        coat_l=-.44*wave(t, 2.6, .25), coat_back=.27*wave(t, 2.6, .31),
-                        ribbon=.56*wave(t, 2.6, .21), ribbon_long=1.5*wave(t, 2.6, .31),
-                        ribbon_short=1.12*wave(t, 2.6, .38))
-        self.grip(p, -.8*b, -1.8*b, -.64*b, .95*b)
+        # Warp the phase so inhalation is quicker than exhalation while
+        # position and velocity still agree across the loop boundary.
+        phase = t + .135 * (1 - math.cos(math.tau * t / 2.6))
+        inhale = breath(phase, 2.6)
+        shift = wave(t, 2.6)
+        p.moves["pelvis"] = (-6.5 * inhale, 3.8 * inhale)
+        p.moves["chest"] = (2.4 * shift, -13.2 * inhale)
+        p.angles.update(
+            pelvis=-.55 * inhale, chest=1.9 * inhale, head=-2.4 * breath(phase, 2.6, .12),
+            hat=.9 * breath(phase, 2.6, .21), hat_tip=-3.4 * wave(t, 2.6, .30),
+            hair_r=2.8 * wave(t, 2.6, .17), hair_l=-2.5 * wave(t, 2.6, .24),
+            upper_arm_l=2.0 * inhale, forearm_l=-3.6 * breath(phase, 2.6, .09),
+            hand_l=3.0 * breath(phase, 2.6, .18), pouch=-1.8 * wave(t, 2.6, .16),
+            coat_r=.84 * wave(t, 2.6, .22), coat_l=-.8 * wave(t, 2.6, .28),
+            coat_back=.6 * wave(t, 2.6, .32), ribbon=.82 * wave(t, 2.6, .18),
+            ribbon_long=2.6 * wave(t, 2.6, .32), ribbon_short=2.3 * wave(t, 2.6, .24),
+            ribbon_long_tip=-4.8 * wave(t, 2.6, .50), ribbon_short_tip=-3.9 * wave(t, 2.6, .39),
+        )
+        self.planted(p)
+        self.grip(p, -5.5 * inhale, -7.5 * inhale, -1.7 * inhale, 1.85 * breath(phase, 2.6, .10))
         return p
+
+    # The first nod settles into the glove. A longer look across the
+    # counter follows the next breath. Both ends coast into the same pose.
+    shop_nods = Phrasing(
+        [0, .52, .88, 1.24, 1.62, 1.96, 2.38, 2.82, 3.46, 4.35, 4.82, 5.13, 5.53, 6.14, 6.53, 7.23, 7.62, 8],
+        nod=[0, 3.8, 1.1, 2.3, .1, 1.3, -3.9, -2, .4, 6.8, 6.2, 3.4, 4.1, -4.8, -3.5, .9, -.8, 0],
+    )
+    shop_taps = Phrasing(
+        [0, .83, 1.09, 1.25, 1.44, 1.64, 1.94, 2.35, 3.40, 4.3, 5.15, 5.43, 5.58, 5.91, 6.3, 7.42, 8],
+        lift=[0, 0, .84, 0, .60, 0, .17, 0, 0, .35, 0, 1, 0, .22, 0, 0, 0],
+    )
 
     def relaxed(self, t):
         p = Pose(self.canvas)
-        beat = breath(t, 1.0)
-        groove = wave(t, 2.0)
-        phrase = wave(t, 4.0)
-        slow = wave(t, 8.0)
-        p.moves["pelvis"] = (-30 + 2.8*groove + 1.2*slow, 322 + 4.8*beat - 1.2*breath(t, 4.0))
+        # Sway through two unequal breaths while the boots carry the weight.
+        phase = t + .31 * wave(t, 8) + .11 * (1 - math.cos(math.pi * t / 2))
+        inhale = breath(phase, 4)
+        sway = wave(t, 8, .26)
+        nod = self.shop_nods.at(t)["nod"]
+        early = self.shop_nods.at((t - .086) % 8)["nod"]
+        late = self.shop_nods.at((t - .213) % 8)["nod"]
+        lift = self.shop_taps.at(t)["lift"]
+        p.moves["pelvis"] = (-30 + 1.6 * sway, 322 - 1.7 * inhale)
+        p.moves["chest"] = (2.2 * sway, -6 * inhale + .4 * nod)
         p.angles.update(
-            pelvis=24.0 - 0.7*groove - 0.25*slow,
-            chest=-43.5 + 1.8*groove + 1.0*beat,
-            head=7.5 + 2.8*wave(t, 2.0, .06) + 1.4*breath(t, 1.0, .08) + 0.8*phrase,
-            hat=1.4*wave(t, 2.0, .11) + 1.1*breath(t, 1.0, .10),
-            hat_tip=-3.2*wave(t, 2.0, .18) - 2.2*breath(t, 1.0, .15),
-            hair_r=2.5 + 2.0*wave(t, 2.0, .13) + 1.0*breath(t, 1.0, .12),
-            hair_l=-2.8 - 2.2*wave(t, 2.0, .15) - 1.1*breath(t, 1.0, .14),
-            coat_r=1.2 + 0.9*wave(t, 2.0, .16) + 0.7*breath(t, 1.0, .14),
-            coat_l=-1.4 - 1.0*wave(t, 2.0, .18) - 0.8*breath(t, 1.0, .16),
-            coat_back=-0.8 - 0.7*wave(t, 2.0, .20),
+            pelvis=24 - .32 * sway,
+            chest=-43.5 + 2 * inhale + .62 * sway + .23 * early,
+            head=7.5 + nod - .6 * sway,
+            hat=.48 * (early - nod) + .13 * early,
+            hat_tip=.68 * (late - early) - .38 * early + .74 * wave(t, 4, .24),
+            hair_r=2.5 + .72 * (early - nod) + 1.44 * wave(phase, 4, .12),
+            hair_l=-2.8 + .89 * (late - nod) - 1.35 * wave(phase, 4, .23),
+            coat_r=1.2 + .4 * wave(phase, 4, .26),
+            coat_l=-1.4 - .55 * wave(phase, 4, .31),
+            coat_back=-.8 - .37 * wave(phase, 4, .42),
+            pouch=.6 * wave(phase, 4, .29),
         )
-        p.moves["chest"] = (0.8*groove, -2.0*beat)
-        # Full low crouch on the balls of her feet (heels lifted slightly so ankles stay natural
-        # and toes remain planted cleanly on the floor line).
+        # Keep both toes planted under the low crouch.
         for side, shift_x, lift_y, pitch in (("r", 34, -18, -14.0), ("l", -22, -20, -16.0)):
             upper, lower, foot = (f"{prefix}_{side}" for prefix in ("thigh", "shin", "foot"))
             ankle = self.bones[foot]["pivot"]
@@ -131,104 +140,111 @@ class Performance:
         for part in ("coat_back", "coat_r", "coat_l", "skirt_hem_r", "skirt_hem_l"):
             p.scales[part] = (0.67, 1.0)
         support_garment(p)
-        # In a full low crouch the knees rise high toward the waist; moderate the upward
-        # panel lift so the mid-coat never inverts past the waist row while keeping hem drape clean.
+        # The raised far thigh needs more clearance beneath the fitted hip.
+        # Limit the panel lift where the knees approach the fixed waist.
         for part, x_scale, y_scale, y_min in (
             ("coat_r", 0.85, 0.30, -28.0),
-            ("coat_l", 0.68, 0.25, -30.0),
+            ("coat_l", 0.79, 0.35, -42.0),
             ("skirt_hem_r", 0.90, 0.45, -45.0),
             ("skirt_hem_l", 0.85, 0.45, -45.0),
         ):
             mx, my = p.moves.get(part, (0.0, 0.0))
             p.moves[part] = (mx * x_scale, max(y_min, my * y_scale))
 
-        # Right elbow rests near the raised right thigh so the fist cups under the chin.
+        # Counter-rotate around the knuckles touching the jaw. The fist can
+        # roll without skidding into the mouth as she looks up.
         chin = p.transform("head", (722, 642))
-        head_world = p.frame("head")[1]
-        p.solve_two("upper_arm_r", "forearm_r", "hand_r", add(chin, (-22, 52)), bend=1)
-        p.orient("hand_r", -124 + 0.7*head_world)
+        wrist = -132.4 + .65 * (p.frame("head")[1] + 12) + .72 * (early - nod)
+        contact = turn((22, -52), wrist + 132.4)
+        p.solve_two("upper_arm_r", "forearm_r", "hand_r", delta(chin, contact), bend=1)
+        p.orient("hand_r", wrist)
 
-        knee_l = p.frame("shin_l")[0]
-        p.solve_two("upper_arm_l", "forearm_l", "hand_l", add(knee_l, (32 + 2.0*groove, -24 - 2.0*beat)))
-        p.orient("hand_l", 18 + 6.0*breath(t, 1.0, .05) + 1.5*groove)
+        self.rest_on_knee(p, phase, inhale, sway, lift)
 
-        broom_x = 322 + 3.5*wave(t, 4.0, .10) + 1.5*groove
-        broom_y = 745 - 10.0*breath(t, 2.0, .16) - 3.0*breath(t, 1.0, .12)
-        broom_angle = -7.5 + 1.6*wave(t, 4.0, .14) + 0.8*wave(t, 2.0, .12)
-        p.hold("weapon", broom_angle, (broom_x, broom_y))
+        # The suspended broom has its own slow swing. Motion reaches the
+        # ribbon tips after the knot, independently of the breathing rhythm.
+        drift = t - .24 * wave(t, 8, .6)
+        position = (322 + 4 * wave(drift, 4, .1), 745 - 19 * breath(drift, 4, .39))
+        p.place_broom(-7.5 + 1.6 * wave(t, 8, .46) + .78 * wave(drift, 4, .18), position)
         p.angles.update(
-            ribbon=1.8 + 1.4*wave(t, 2.0, .18) + 0.8*phrase,
-            ribbon_long=3.2 + 2.6*wave(t, 2.0, .24) + 1.4*phrase,
-            ribbon_short=-1.4 + 2.2*wave(t, 2.0, .28) + 1.2*phrase,
+            ribbon=1.8 + 1.55 * wave(drift, 4, .21),
+            ribbon_long=3.2 + 2.63 * wave(drift, 4, .38) + 1.05 * wave(t, 2, .1),
+            ribbon_short=-1.4 + 2.1 * wave(drift, 4, .31) + .94 * wave(t, 2, .03),
+            ribbon_long_tip=2.5 * wave(drift, 4, .61) + 2.7 * wave(t, 2, .32),
+            ribbon_short_tip=2.1 * wave(drift, 4, .49) + 2.2 * wave(t, 2, .24),
         )
         return p
 
+    def rest_on_knee(self, p, phase, inhale, sway, lift):
+        knee = p.frame("shin_l")[0]
+        # The sleeve folds behind the fur. The elbow bears weight just
+        # inside the knee, so breathing only rocks the supported bracer.
+        elbow = add(knee, (-179 + .55 * sway, -82 - 1.4 * inhale))
+        p.angles["pauldron_l"] = -15
+        p.moves["upper_arm_l"] = (-6, 0)
+        shoulder = p.frame("upper_arm_l")[0]
+        sleeve = delta(add(elbow, (-28, 0)), shoulder)
+        p.orient("upper_arm_l", heading(sleeve) - self.canvas.rotation["upper_arm_l"])
+        p.place("forearm_l", elbow)
+        tilt = 1.05 - .76 * inhale + .15 * sway
+        roll = tilt + .6 * wave(phase, 4, .26) + .38 * lift
+        wrist = add(elbow, turn(REST_FOREARM, tilt))
+        p.orient("forearm_l", heading(REST_FOREARM) + tilt - self.canvas.rotation["forearm_l"])
+        p.place("hand_l", wrist)
+        p.orient("hand_l", heading(REST_PALM) + roll - self.canvas.rotation["hand_l"])
+        p.place("fingers_l", add(wrist, turn(REST_PALM, roll)))
+        p.angles["fingers_l"] = -1.4 + 3.7 * lift + .5 * wave(phase, 4, .32)
+
+    @staticmethod
+    def merchant_details():
+        # Her thoughtful gaze narrows on the way down and lingers through the
+        # second nod. Keep the same brows until the painted closed lashes meet.
+        eyes = [(0, "ponder"), (2.32, "closed"), (2.455, "ponder"),
+                (6.08, "closed"), (6.292, "ponder")]
+        lids = [
+            (0, [1, 1]), (1.96, [1, .94]), (2.226, [1, .87], "push"),
+            (2.32, [1, .34]), (2.455, [1, .34], "catch"), (2.63, [1, .94]),
+            (4.17, [1, 1]), (4.79, [1, 1]), (5.61, [1, .93]), (5.972, [1, .87], "push"),
+            (6.08, [1, .34]), (6.292, [1, .34], "catch"), (6.522, [1, .94]), (8, [1, 1]),
+        ]
+        return face(eyes, [(0, "ponder")]) + [
+            channel("hand_r", "attachment", [(0, "chin")], slot=True),
+            channel("forearm_l", "attachment", [(0, "rest")], slot=True),
+            channel("hand_l", "attachment", [(0, "rest")], slot=True),
+            channel("lid_r", "scale", lids),
+            channel("lid_l", "scale", lids),
+        ]
+
     # One fist lands just ahead of the broom ferrule. The other catches the
     # middle of the wood. These are material points in the original painting.
-    front_grip = (395, 834)
-    rear_grip = (433.5, 1104)
-    # Mirrored glaive blade tip in setup canvas space (sharp upturned steel point).
-    thrust_tip = (238.0, 122.4)
-    thrust_angle = -96.5
-    attack_hit = .54
-    attack_catch = .31
-    attack_release = .705
-    # Coil back cleanly after the two-handed catch while the lead knee chambers,
-    # then accelerate monotonically into attack_hit (0.54 s) with a crisp hit-hold.
-    attack_phrase = Phrasing(
-        [0, .052, .085, .16, .23, .285, .31, .375, .430, .462, .488, .512, .528, .540, .556, .598, .650, .705, .765, .865, .965, 1.05],
-        dx=   [0, -5,   -12,  -27, -49, -64,  -69, -75,  -78,  -55,   10,  128,  208,  246,  249,  243,  194,  122,   60,    8,   -2,   0],
-        down= [0,  3,     7,   20,  37,  51,   57,  67,   76,   83,  100,  122,  134,  139,  141,  136,  113,   86,   54,   15,    1,   0],
-        lean= [0, 2.5,  4.4,    6, 8.8,  10, 10.1, 12.0, 13.8, 10.6,   0.0,-16.5,-27.2,-31.5,-32.2,-30.5,-21.0,-10.0,  0.5,  2.1,  0.3,   0],
-        head= [0, -1,  -2.1,   -3,-4.5,-5.9, -6.1, -7.0, -8.0, -6.2,  -1.2,  5.8, 11.2, 13.4, 14.3, 13.0,  9.8,  5.2,  0.9, -0.9,    0,   0],
-        gx=   [0, -8,   -10,    7,  59, 117,  141, 118,  102,  115,  198,  415,  598,  684,  688,  680,  588,  422,  238,   89,    1,   0],
-        lift= [0,-13,   -25,  -39,  -6,  97,  132, 134,  136,  135,  133,  132,  131,  131,  131,  131,  126,   98,   42,  -20,  -12,   0],
-        shaft=[0, 6.5,  8.2,  -35, -76,-96.5,-96.5,-96.5,-96.5,-96.5,-96.5,-96.5,-96.5,-96.5,-96.5,-96.5,-96.5,-95,  -83,  -30,  1.2,   0],
-        upper=[0,-1.3, -3.2,  -13, -25, -36,  -39, -39,  -39,  -39,  -35,  -27,  -21,  -18,  -17,  -17,  -17,  -16,  -13,   -6,  -.6,   0],
-        elbow=[0, 2.8,    7,   21,  42,  59,   64,  64,   64,   64,   60,   50,   41,   37,   35,   35,   34,   32,   24,   11,    1,   0],
-        palm= [0,   0,   -1,   -3,  -6,  -8,   -8,  -8,   -8,   -8,   -7,   -5,   -3,   -3,   -3,   -3,   -3,   -3,   -2,    2,    0,   0],
-    )
+    front_grip = (388.5, 790)
+    rear_grip = (432.5, 1104)
 
-    step_phrase = Phrasing(
-        [0, .275, .31, .365, .425, .465, .495, .515, .655, .675, .72, .78, .855, .965, 1.05],
-        advance=  [0, 0,  0,   20,   56,  108,  214,  284,  284,  280, 232, 146,   57,    0,    0],
-        clearance=[0, 0,  5,   36,   62,   66,   36,    0,    0,    7,  59,  75,   49,    0,    0],
-        toe=      [0, 0, -1,   -6,   -7,   -4,    6,    0,    0,   -1,  -7,   3,    7,    0,    0],
-        landing=  [0, 0,  0,    0,    0,    6,   20,   32,   32,   32,  25,  16,    5,    0,    0],
-    )
+    def slide_grip(self, pose, reach, hand, shaft, slide, tucked, flex):
+        # Resolve a straighter wrist at the same shaft position. Let the
+        # knuckles carry the remainder of the roll, anchored on the wood.
+        if flex:
+            grip = add(self.bones["shaft_axis"]["pivot"], reach)
+            pose.solve_two("upper_arm_r", "forearm_r", "shaft_axis", grip, bend=1)
+            neutral = pose.frame("forearm_r")[1]
+            twist = min(25, max(-25, flex * shortest(hand - neutral)))
+            hand -= twist
+            twist = min(103, shaft + NEAR_GRIP_AXIS - hand) * smooth(flex / .31)
+            hinge = delta(self.bones["fingers_r"]["pivot"], self.bones["shaft_axis"]["pivot"])
+            pose.moves["fingers_r"] = delta(turn(hinge, twist), hinge)
+            pose.angles["fingers_r"] = twist
+        # A linear unwind sinks the brush through the floor on interruption.
+        # Mix the slide and its reciprocal axis scale. The wood itself
+        # inherits no scale and keeps a constant length between the hands.
+        pose.scales["shaft_axis"] = (1 / (1 + 1.35 * tucked), 1)
+        dx, dy = delta(self.rear_grip, self.bones["weapon"]["pivot"])
+        # The painted shaft bows out by 2.6 px halfway between registrations.
+        x = dx * slide + 10.4 * slide * (1 - slide)
+        self.grip(pose, *reach, hand, shaft, slide=dy * slide, slide_x=x)
 
-    thrust_fx_phrase = Phrasing(
-        [0, .468, .495, .515, .530, .540, .560, .600, .650, 1.05],
-        streak_sx=   [.30, .34, .88, 1.16, 1.30, 1.36, 1.44, 1.50, 1.54, 1.54],
-        streak_sy=   [.62, .66, .98, 1.18, 1.24, 1.22, .88,  .42,  .18,  .18],
-        streak_drift=[0,    0,   0,   0,    0,    0,  34,   66,   82,   82],
-        flash_sx=    [.30, .30, .30, .40, .94, 1.32, 1.46, 1.54, 1.58, 1.58],
-        flash_sy=    [.26, .26, .26, .34, .80, 1.20, 1.04, .56,  .24,  .24],
-        flash_drift= [0,    0,   0,   0,    0,    0,  16,   30,   38,   38],
-    )
-
-    def lunge_feet(self, pose, time):
-        # The rear sole supports the gather, swing and recovery. The lead sole
-        # lands flat in the rear foot's floor plane before the hands reach out.
-        rear = self.bones["foot_r"]["pivot"]
-        pose.solve_two("thigh_r", "shin_r", "foot_r", rear)
-        pose.orient("foot_r", 0)
-        step = self.step_phrase.at(time)
-        x, y = self.bones["foot_l"]["pivot"]
-        # Register the painted sole, including its round toe, at the keyed
-        # clearance. Rotating around the ankle alone makes the toe scrape.
-        angle = math.radians(step["toe"])
-        foot_x, foot_y = self.lead_sole.T
-        rotated_depth = max(math.cos(angle) * foot_y - math.sin(angle) * foot_x)
-        sole_height = self.lead_sole_depth - rotated_depth + step["landing"] - step["clearance"]
-        ankle = (x + step["advance"], y + sole_height)
-        pose.solve_two("thigh_l", "shin_l", "foot_l", ankle)
-        pose.orient("foot_l", step["toe"])
-
-    def thrust_elbow(self, pose, t):
-        # Roll the large-pauldron elbow toward the viewer as the weapon lowers.
-        # The moving wrist and its original shaft registration stay fixed.
-        roll = smooth((t - .045) / .18) * (1 - smooth((t - .845) / .18))
+    def roll_elbow(self, pose, roll):
+        # Bring the near elbow toward the viewer as the shaft comes across
+        # the chest. The wrist and its registration on the wood stay fixed.
         if not roll:
             return
         upper, lower, hand = "upper_arm_r", "forearm_r", "hand_r"
@@ -252,157 +268,111 @@ class Performance:
                 parent_scale = scale
             pose.scales[hand] = (1 / parent_scale, 1 / parent_scale)
         pose.orient(hand, hand_angle)
-
-    def _attack_body(self, t):
-        k = self.attack_phrase.at(t)
-        p = Pose(self.canvas)
-        p.moves["pelvis"] = (k["dx"], k["down"])
-        p.angles.update(pelvis=k["lean"]*.25, chest=k["lean"]*.75, head=k["head"])
-        self.lunge_feet(p,t)
-        axis=turn(delta(self.front_grip,self.rear_grip),self.thrust_angle)
-        # Choke back on the wood while bringing it down. The slide finishes
-        # before the front fist closes, and only resumes after it lets go.
-        slide=smooth((t-.095)/(.30-.095))*(1-smooth((t-.725)/.22))
-        back_offset=delta(self.rear_grip,self.bones["weapon"]["pivot"])
-        # The shaft's centre bows about 2.6 pixels outwards halfway down the
-        # slide, measured on the alpha silhouette between the two registrations.
-        back_x=back_offset[0]*slide+10.4*slide*(1-slide)
-        self.grip(p,k["gx"],k["lift"]+k["gx"]*axis[1]/axis[0],k["shaft"],k["shaft"],
-                  slide=back_offset[1]*slide,slide_x=back_x)
-
-        p.angles.update(upper_arm_l=k["upper"],forearm_l=k["elbow"])
-        caught=smooth((t-.159)/(self.attack_catch-.159))*(1-smooth((t-self.attack_release)/.135))
-        hand_angle=mix(p.frame("forearm_l")[1]+k["palm"],k["shaft"]+99.21,caught)
-        # The grip attachment mirrors the existing fist around the palm bone's
-        # long axis. Its wrist→shaft offset is 38.013 source px on that axis.
-        palm_axis=delta(self.bones["hand_l"]["tip"], self.bones["hand_l"]["pivot"])
-        offset=turn(tuple(38.0131556*v/math.hypot(*palm_axis) for v in palm_axis),hand_angle)
-        locked_wrist=delta(p.transform("weapon",self.front_grip),offset)
-        free_wrist=p.frame("hand_l")[0]
-        if t<self.attack_catch:
-            # Reach to the catch before the moving timber arrives. Chasing its
-            # earlier position would tuck the elbow hard against the shoulder.
-            guide=(791,868)
-            joined=smooth((t-.25)/(self.attack_catch-.25))
-            locked_wrist=tuple(mix(a,b,joined) for a,b in zip(guide,locked_wrist))
-        elif t>self.attack_release:
-            # Let the open hand fall away instead of following the climbing
-            # shaft toward the face after release.
-            leave=smooth((t-self.attack_release)/.085)
-            locked_wrist=tuple(mix(a,b,leave) for a,b in zip(locked_wrist,free_wrist))
-        wrist=tuple(mix(a,b,caught) for a,b in zip(free_wrist,locked_wrist))
-        # The far clavicle drops under the small pauldron at the coil reversal.
-        # Solve to the same wood mark after the sleeve has settled into place.
-        shoulder_load = smooth((t - .40) / .032) * (1 - smooth((t - .462) / .038))
-        if shoulder_load:
-            p.moves["upper_arm_l"] = (0, 5 * shoulder_load)
-        p.solve_two("upper_arm_l","forearm_l","hand_l",wrist)
-        p.orient("hand_l", hand_angle)
-        self.follow(p, self.attack_phrase, t, k, "lean", "shaft")
-        # The weight moves underneath the loose cloth first. The two ribbon
-        # tails have different trailing lengths during the straight thrust.
-        hip_travel=k["dx"]-self.attack_phrase.at(t-.065)["dx"]
-        shaft_travel=k["gx"]-self.attack_phrase.at(t-.052)["gx"]
-        settle=smooth((1.05-t)/.09)
-        for cloth,factor in (("coat_back",.055),("coat_r",.075),("coat_l",.10),("hair_l",.018)):
-            p.angles[cloth]-=factor*hip_travel*settle
-        p.angles["ribbon_long"]+=.065*shaft_travel*settle
-        p.angles["ribbon_short"]+=.044*shaft_travel*settle
-        self.thrust_elbow(p, t)
-        seat_cuffs(p, smooth((t-.20)/.11)*(1-smooth((t-self.attack_release)/.13)))
-        return p
-
-    def attack(self, t):
-        p = self._attack_body(t)
-        fx = self.thrust_fx_phrase.at(t)
-        axis = turn(delta(self.front_grip, self.rear_grip), self.thrust_angle)
-        axis_len = math.hypot(*axis)
-        ux, uy = axis[0] / axis_len, axis[1] / axis_len
-        thrust_deg = heading(axis)
-        # Track the moving glaive tip into attack_hit, then anchor to the strike point
-        # so the piercing wake and impact glint carry slightly forward as the spear settles.
-        if t <= self.attack_hit:
-            tip = p.transform("weapon", self.thrust_tip)
-        else:
-            if not hasattr(self, "_attack_tip_anchor"):
-                self._attack_tip_anchor = self._attack_body(self.attack_hit).transform("weapon", self.thrust_tip)
-            tip = self._attack_tip_anchor
-        s_drift = fx["streak_drift"]
-        f_drift = fx["flash_drift"]
-        # Center the hollow wind-cone over the curved blade belly (+38 y) while pinning
-        # the impact starburst right onto the upturned blade point (+16 forward, +14 y).
-        p.place("thrust_streak", add(tip, (ux * s_drift, uy * s_drift + 38.0)))
-        p.angles["thrust_streak"] = thrust_deg
-        p.scales["thrust_streak"] = (fx["streak_sx"], fx["streak_sy"])
-        p.place("thrust_flash", add(tip, (ux * (16.0 + f_drift), uy * (16.0 + f_drift) + 14.0)))
-        p.angles["thrust_flash"] = thrust_deg
-        p.scales["thrust_flash"] = (fx["flash_sx"], fx["flash_sy"])
-        return p
+        # Split the overhand roll from the bend. A single local rotation can
+        # cross 180 degrees on the return and send the elbow the other way
+        # when Spine mixes to another action.
+        pose.angles["elbow_roll_r"] = 90 * roll
+        pose.angles[lower] = shortest(pose.angles[lower] - pose.angles["elbow_roll_r"])
 
     hurt_phrase = Phrasing(
-        [0,.065,.15,.27,.43,.62,.8],dx=[0,-7,-15,-11,-7,1,0],down=[0,5,12,9,4,1,0],
-        lean=[0,5.5,8,5.8,2.8,-.7,0],head=[0,5.2,9.0,5.6,1.3,-.8,0],
-        gx=[0,-14,-27,-20,-9,1,0],gy=[0,-18,-42,-30,-14,-3,0],
-        shaft=[0,5,12,10,4,-1,0],hand=[0,4,9,7,3,0,0],free=[0,7,15,12,4,-1,0],
+        [0, .048, .092, .14, .20, .29, .40, .54, .68, .8],
+        dx=   [0, -8, -24, -38, -42, -32, -17,  -2,  2, 0],
+        down= [0,  2,   9,  21,  34,  30,  17,   4,  1, 0],
+        lean= [0,  7,  14,  13,   9,   4,  .4,  -2, .4, 0],
+        head= [0, -3,   3,  10,   8,   2,  -4,   1, .5, 0],
+        gx=   [0, -6, -22, -48, -73, -66, -32,   3, -2, 0],
+        gy=   [0, -2, -19, -39, -56, -29,  -7,  -5, -2, 0],
+        shaft=[0, -1,   2,  10,  17,  13,   4,  -3, .7, 0],
+        hand= [0, -1,   3,   9,  15,   9,   3,  -2,  1, 0],
+        free= [0,  3,  11,  18,  21,  14,   1,  -4, .6, 0],
     )
 
     def hurt(self, t):
         k = self.hurt_phrase.at(t)
         p = Pose(self.canvas)
         p.moves["pelvis"] = (k["dx"],k["down"])
-        p.angles.update(pelvis=.15*k["lean"],chest=.85*k["lean"],head=.8*k["head"],
-                        upper_arm_l=k["free"],forearm_l=1.25*k["free"],hand_l=-.7*k["free"])
+        drag = self.hurt_phrase.at(t - .05)["free"] * smooth((.8 - t) / .09)
+        p.angles.update(pelvis=.15*k["lean"], chest=.85*k["lean"], head=k["head"],
+                        upper_arm_l=k["free"], forearm_l=.85*drag, hand_l=-1.25*drag)
         self.planted(p)
         self.grip(p,k["gx"],k["gy"],k["hand"],k["shaft"])
-        self.follow(p, self.hurt_phrase, t, k, "lean", "shaft")
+        self.follow(p, self.hurt_phrase, t, k)
         return p
 
+    guard_catch = .14
+    guard_release = .465
     guard_phrase = Phrasing(
-        [0, .055, .12, .18, .24, .34, .48, .61, .72],
-        dx=   [0,   -6, -15, -18, -22, -16,  -8,  -1,   0],
-        down= [0,    8,  21,  28,  30,  24,  11,   2,   0],
-        lean= [0, -2.5,-6.8,-9.5,-8.2,-6.5,-2.8,-0.4,   0],
-        head= [0,  1.8, 4.5, 6.2, 5.6, 4.2, 1.8, 0.2,   0],
-        gx=   [0,   28,  78, 106, 100,  92,  44,   6,   0],
-        gy=   [0,  -16, -38, -48, -45, -40, -18,  -2,   0],
-        shaft=[0,  -10, -26, -35, -33, -30, -14,  -1,   0],
-        hand= [0,   -7, -18, -24, -22, -20,  -9,  -1,   0],
-        fx=   [0,  -18, -52, -74, -70, -62, -26,  -3,   0],
-        fy=   [0,  -52,-148,-212,-206,-186, -78,  -8,   0],
-        palm= [0,   16,  44,  62,  58,  52,  22,   2,   0],
+        [0, .032, .060, .090, .116, .140, .164, .180, .192, .225, .257, .302, .380, .425, .465, .518, .58, .643, .685, .72],
+        dx=   [0,   -9,  -24,  -22,   -5,   13,   41,   51,   43,  -28,  -32,  -12,   -5,   -7,   -9,   -2,    6,    2,    0, 0],
+        down= [0,    7,   23,   41,   67,   79,   88,   93,   95,  123,  131,  118,  108,   98,   78,   49,   19,   -3,   -1, 0],
+        lean= [0,    2,  4.5,    2,   -3,  -10,  -13,  -14,  -12,   -1,   -3,   -7, -8.2,   -8,   -7,   -4,    1,  1.5,   .2, 0],
+        head= [0,   -1,   -3,   -3,    0,    3,    5,    6,    5,   -6,   -5,    1,    3,    4,    3,    1,    0,   -1,    0, 0],
+        gx=   [0,  -49,  -18,  155,  316,  396,  462,  493,  491,  376,  388,  416,  429,  415,  383,  254,   74,   -9,   -3, 0],
+        gy=   [0,   -8,   21,   75,   94,   88,   73,   64,   64,   93,   99,   90,   82,   98,   96,   90,   21,  -15,   -6, 0],
+        shaft=[0,    7,    1,  -25,  -47,  -52,  -50,  -48,  -48,  -39,  -42,  -47,  -48,  -49,  -51,  -46,  -22,    4,    2, 0],
+    )
+    guard_impact = Phrasing(
+        [0, .168, .180, .196, .222, .263, .72],
+        width=[.10, .10, .81, 1.00, 1.17, 1.38, 1.38],
+        height=[.10, .10, .88, 1.00, .76, .25, .25],
     )
 
-    guard_ward_phrase = Phrasing(
-        [0, .07, .14, .18, .24, .34, .48, .72],
-        sx=       [.18, .22, .38, .44, .46, .45, .48, .48],
-        sy=       [.36, .44, .74, .86, .88, .86, .92, .92],
-        inner_rot=[0,     0, -28, -52, -74,-108,-148,-148],
-        core_s=   [.45, .52, .92, 1.12,1.02, .84, .48, .48],
-        core_rot= [0,     0,  10,  20,  28,  40,  52,  52],
+    close_hand = Phrasing(
+        [0, .069, .098, .119, .140, .465, .493, .545, .564, .72],
+        bend=[0, 0, -9, -6, 10, 10, -8, 0, 0, 0],
     )
 
     def guard(self, t):
         k = self.guard_phrase.at(t)
-        w = self.guard_ward_phrase.at(t)
         p = Pose(self.canvas)
         p.moves["pelvis"] = (k["dx"], k["down"])
         p.angles.update(pelvis=.22 * k["lean"], chest=.78 * k["lean"], head=k["head"])
-        brace = smooth(t / .15) * (1 - smooth((t - .42) / .26))
-        self.planted(p, right=-8.0 * brace, left=18.0 * brace)
-        self.grip(p, k["gx"], k["gy"], k["hand"], k["shaft"])
-        self.free_hand(p, k["fx"], k["fy"], k["palm"])
-        self.follow(p, self.guard_phrase, t, k, "lean", "shaft")
-        seat_cuffs(p, 0.55 * brace)
-        ward_anchor = p.transform("chest", (835, 760))
-        p.place("sigil_root", ward_anchor)
-        p.angles["sigil_root"] = -4.0
-        p.scales["sigil_root"] = (w["sx"], w["sy"])
-        p.angles["sigil_inner"] = w["inner_rot"]
-        p.scales["sigil_inner"] = (1.0, 1.0)
-        p.angles["sigil_core"] = w["core_rot"]
-        p.scales["sigil_core"] = (w["core_s"], w["core_s"])
+        self.planted(p)
+        # The lower fist brings the shaft across the body. Both registrations
+        # stay on the same wood through impact, compression and recovery.
+        slide = smooth((t - .036) / .10) * (1 - smooth((t - self.guard_release) / .176))
+        rolled = smooth((t - .033) / .083) * (1 - smooth((t - .521) / .104))
+        hand = k["shaft"] + 225 * rolled
+        self.slide_grip(p, (k["gx"], k["gy"]), hand, k["shaft"], .80 * slide, slide, .68 * rolled)
+        roll = smooth((t - .007) / .079) * (1 - smooth((t - .559) / .139))
+
+        reach = smooth((t - .036) / .090) * (1 - smooth((t - self.guard_release - .014) / .128))
+        angle = mix(p.frame("forearm_l")[1], k["shaft"] + FAR_HAND_ROLL, reach)
+        offset = turn((self.canvas.palm_reach, 0), self.canvas.rotation["hand_l"] + angle)
+        mark = delta(p.transform("weapon", self.front_grip), offset)
+        ready = p.frame("hand_l")[0]
+        if t < self.guard_catch:
+            approaching = smooth((t - .083) / .045)
+            mark = tuple(mix(a, b, approaching) for a, b in zip((961, 814), mark))
+        elif t > self.guard_release:
+            leaving = smooth((t - self.guard_release - .012) / .048)
+            mark = tuple(mix(a, b, leaving) for a, b in zip(mark, (974, 829)))
+        target = tuple(mix(a, b, reach) for a, b in zip(ready, mark))
+        p.solve_two("upper_arm_l", "forearm_l", "hand_l", target)
+        p.orient("hand_l", angle)
+        p.angles["fingers_l"] = self.close_hand.at(t)["bend"]
+        p.moves["sleeve_l"] = turn((-20 * reach, 12 * reach), -p.angles["forearm_l"])
+        p.scales["sleeve_l"] = (1 + .08 * reach, 1 + .09 * reach)
+        self.follow(p, self.guard_phrase, t, k)
+        # The tails clear the face before they snap back on compression.
+        drift = smooth((t - .058) / .054) * (1 - smooth((t - .512) / .078))
+        flutter = smooth((t - .164) / .05) * (1 - smooth((t - .226) / .105))
+        p.angles["ribbon"] -= 21 * drift
+        p.angles["ribbon_long"] -= 17 * drift + 16 * flutter
+        p.angles["ribbon_short"] -= 9 * drift + 7 * flutter
+        p.angles["ribbon_long_tip"] -= 21 * flutter
+
+        # The contact streak is fixed between the two hands, with a short
+        # impulse that is spent before the knees return from the load.
+        impact = self.guard_impact.at(t)
+        if .14 <= t <= .302:
+            p.place("sigil_root", p.transform("weapon", (406, 925)))
+            p.angles["sigil_root"] = -28
+            p.scales["sigil_root"] = (impact["width"], impact["height"])
+        self.roll_elbow(p, roll)
         return p
 
+    casting_fingertip = (1004, 1118)
     cast_phrase = Phrasing(
         [0, .07, .14, .20, .25, .30, .38, .50, .58, .76, .98, 1.16, 1.3],
         dx=   [0, -14, -26,   6,  28,  21,  17,  15,  13,   8,   3,  -.5, 0],
@@ -410,11 +380,17 @@ class Performance:
         lean= [0,   5,   9,  -4, -13, -9.5, -10.5, -9, -7.5, -4, -1, .3, 0],
         head= [0,  -3,  -5,   2,   6,   4.5,   5,  4,  3.2, 1.8, .4,  0, 0],
         fx=   [0, -30, -55,  72, 156, 144, 149, 138, 128,  86,  34,  4, 0],
-        fy=   [0, -48, -95, -138, -166, -158, -162, -152, -142, -96, -34, -3, 0],
-        palm= [0, -12, -20,  28,  56,  50,  53,  46,  40,  24,  10,  -1, 0],
-        gx=   [0, -12, -24, -29, -32, -30, -28, -24, -20, -12,  -4,   0, 0],
+        fy=   [0, -48, -95, -143, -183, -169, -174, -163, -155,-113, -34, -3, 0],
+        gx=   [0, -12, -24,   1,  28,  14,  14,  11,   7,   0,  -4,   0, 0],
         gy=   [0,  -7, -14, -26, -34, -31, -28, -24, -19, -11,  -3,   0, 0],
         shaft=[0,   7,  14, 16.5, 18, 16.5, 15.5, 13, 10.5, 6,  1.8, -.2, 0],
+    )
+
+    # The elbow leads. Snap the fingers up through release, catch the
+    # recoil just after full extension and hold the line under the seal.
+    point_phrase = Phrasing(
+        [0, .07, .14, .19, .23, .25, .269, .33, .41, .58, .735, .83, .98, 1.16, 1.3],
+        palm=[0, 19,  46,  57,  76,  85,   87,  74,  81,  77,   68,  53,  18,    2, 0],
     )
 
     sigil_phrase = Phrasing(
@@ -435,8 +411,8 @@ class Performance:
         p.angles.update(pelvis=.18*k["lean"], chest=.82*k["lean"], head=k["head"])
         self.planted(p)
         self.grip(p, k["gx"], k["gy"], -k["shaft"]*.45, k["shaft"])
-        self.free_hand(p, k["fx"], k["fy"], k["palm"])
-        self.follow(p, self.cast_phrase, t, k, "lean", "shaft")
+        self.free_hand(p, k["fx"], k["fy"], self.point_phrase.at(t)["palm"])
+        self.follow(p, self.cast_phrase, t, k)
         # Arcane discharge wind kickback at cast release.
         blast = smooth((t - .23) / .06) * (1 - smooth((t - .34) / .34))
         p.angles["hat"] = p.angles.get("hat", 0) + 3.2 * blast
@@ -454,39 +430,46 @@ class Performance:
     def cast(self, t):
         p = self._cast_body(t)
         s = self.sigil_phrase.at(t)
-        # Anchor the arcane sigil cleanly in front of her extended casting palm,
-        # then let it hover in place while dissolving as her hand lowers.
-        casting_fingertip = (1004, 1118)  # Between the two extended tips in the registered glove.
-        if t <= .55:
-            palm_tip = p.transform("hand_l", casting_fingertip)
-        else:
-            if not hasattr(self, "_cast_sigil_anchor"):
-                ref = self._cast_body(.55)
-                self._cast_sigil_anchor = ref.transform("hand_l", casting_fingertip)
-            palm_tip = self._cast_sigil_anchor
-        p.place("sigil_root", add(palm_tip, (62, -18)))
+        # The leading edge of the ring grows from the fingertips. Once
+        # discharged it holds its own height through the hand's recoil.
+        if t > .25 and not hasattr(self, "_cast_sigil_anchor"):
+            self._cast_sigil_anchor = self._cast_body(.25).transform("hand_l", self.casting_fingertip)
+        tip = p.transform("hand_l", self.casting_fingertip) if t <= .25 else self._cast_sigil_anchor
+        growth = min(s["sx"] / .53, 1)
+        drift = smooth((t - .25) / .64)
+        p.place("sigil_root", add(tip, (116 * growth + 35 * drift, -40 * growth - 14 * drift)))
         p.angles["sigil_root"] = -5.0
         p.scales["sigil_root"] = (s["sx"], s["sy"])
         p.angles["sigil_outer"] = s["outer_rot"]
         p.angles["sigil_inner"] = s["inner_rot"]
-        p.scales["sigil_inner"] = (s["inner_s"], s["inner_s"])
+        # Leave daylight between the counter-rotating circle and the four
+        # diamond tips even when the seal projects to just over 50 pixels.
+        inner = .65 * s["inner_s"]
+        p.scales["sigil_inner"] = (inner, inner)
         p.angles["sigil_core"] = s["core_rot"]
         p.scales["sigil_core"] = (s["core_s"], s["core_s"])
         return p
 
     @staticmethod
-    def follow(pose, phrase, t, current, lean, staff):
+    def follow(pose, phrase, t, current):
         # The loose edges answer the preceding movement and catch up after its peak.
-        mantle = phrase.at(t - .068)[lean] - current[lean]
-        hair = phrase.at(t - .046)[lean] - current[lean]
-        shaft = phrase.at(t - .047)[staff] - current[staff]
-        tail = phrase.at(t - .086)[staff] - current[staff]
-        decay = smooth((phrase.times[-1]-t)/.1)
-        pose.angles.update(hat=.28*hair*decay, hat_tip=.8*mantle*decay,
-                           hair_r=.55*hair*decay,hair_l=.68*mantle*decay,
-                           coat_r=.7*mantle*decay,coat_l=.53*mantle*decay,
-                           coat_back=.4*mantle*decay,ribbon=.085*shaft*decay,
-                           ribbon_long=.13*tail*decay,ribbon_short=.095*tail*decay)
+        decay = smooth((phrase.times[-1] - t) / .1)
+        early, middle, late = (phrase.at(t - dt) for dt in (.046, .076, .122))
+        mantle = (middle["lean"] - current["lean"]) * decay
+        hair = (early["lean"] + early["head"] - current["lean"] - current["head"]) * decay
+        shaft = (early["shaft"] - current["shaft"]) * decay
+        tail = (middle["shaft"] - current["shaft"]) * decay
+        # A travelling bend follows the knot. Subtract the returning wave
+        # so that the light tips carry through a reversal instead of sticking.
+        flick = (late["shaft"] - middle["shaft"]) * decay
+        pose.angles.update(
+            hat=.32 * hair, hat_tip=.64 * mantle + .22 * hair,
+            hair_r=.77 * hair, hair_l=.58 * mantle + .25 * hair,
+            coat_r=.65 * mantle, coat_l=.53 * mantle, coat_back=.4 * mantle,
+            pouch=.42 * mantle + .05 * (middle["dx"] - current["dx"]) * decay,
+            ribbon=.09 * shaft, ribbon_long=.17 * tail, ribbon_short=.13 * tail,
+            ribbon_long_tip=.36 * flick - .19 * tail, ribbon_short_tip=.26 * flick - .14 * shaft,
+        )
 
     @staticmethod
     def articulate_pauldrons(pose):
@@ -538,7 +521,7 @@ class Performance:
     death_skirt_phrase = Phrasing(
         [0, 0.08, 0.18, 0.29, 0.39, 0.48, 0.56, 0.68, 0.78, 0.92, 1.02, 1.14, 1.26, 1.38, 1.48, 1.56, 1.66, 2.2],
         rear_knee=[0, 0, -12, -52, -60, -76, -80, -77, -76, -76, -72, -60, -39, -9, 0, 0, 0, 0],
-        far_panel=[0, 0, 15, 65, 65, 85, 83, 79, 79, 79, 77, 80, 62, 27, 5, 0, 0, 0],
+        far_panel=[0, 0, 15, 72, 74, 89, 83, 79, 79, 79, 77, 80, 65, 27, 5, 0, 0, 0],
         far_hem=[0, 0, 18, 42, 54, 83, 91, 86, 86, 86, 85, 75, 62, 30, 5, 0, 0, 0],
         near_panel=[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -8, -26, -20, -20],
         near_hem=[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -8, -45, -40, -40],
@@ -615,6 +598,9 @@ class Performance:
                 anchor = "right" if row == "panel" else "edge"
                 dx += coverage["far_" + row] + facing[anchor + "_x"]
                 dy += facing[anchor + "_y"]
+                # Trap the far fur corner under the thigh as the hips roll.
+                # Carry its facing with it to keep the shared lining taut.
+                dy -= (18 if row == "hem" else 8) * smooth((t - 1.38) / .26)
                 angle += facing[anchor + "_angle"]
                 long_scale += facing[anchor + "_length"]
                 across_scale += facing[anchor + "_width"]
@@ -638,8 +624,8 @@ class Performance:
 
     drop_phrase = Phrasing(
         [.12, .20, .31, .42, .52, .62, .685, .718, .75, .794, .84, .89, .96, 1.03],
-        turn=[-2, -4.8, -15, -34, -57, -79, -94.5, -100.03, -100.88, -99.58, -100.17, -100.03, -100.03, -100.03],
-        travel=[0, .016, .105, .284, .535, .8, .95, .985, .998, 1, 1, 1, 1, 1],
+        turn=[-2, -4.8, -15, -34, -57, -79, -95.4, -102.075, -100.2, -102.075, -101.66, -102.075, -102.075, -102.075],
+        travel=[0, .012, .125, .353, .695, .94, .994, 1, 1, 1, 1, 1, 1, 1],
         streamer_long=[0, 1, 3, 7, 11, 15, 21, 26, 31, 37, 42, 45.5, 45.8, 45.8],
         streamer_short=[0, -1, 2, 7, 13, 18, 24, 30, 38, 47, 55, 62, 67.8, 68.1],
     )
@@ -671,8 +657,13 @@ class Performance:
         release_x, release_y = add(self.bones["weapon"]["pivot"], (-4, -10))
         opening = self.ground.lowest_grip(-2) - release_y
         gap = opening * (1 - smooth((t - .12) / .08))
-        grip_x = mix(release_x, 650, d["travel"])
-        p.hold("weapon", d["turn"], (grip_x, self.ground.lowest_grip(d["turn"]) - gap))
+        # Roll down into the foreground. Keep the projected tip clear of
+        # the supporting palm and both ends on the near boot's ground line.
+        grip_x = mix(release_x, 181, d["travel"])
+        p.scales["weapon"] = (1 - .28 * d["travel"], 1)
+        p.orient("shaft_axis", d["turn"])
+        depth = self.ground.bottom(p, only=("weapon",)) - p.frame("weapon")[0][1]
+        p.place("weapon", (grip_x, self.ground.floor - depth - gap))
         # The knot turns on the wood as its two lengths settle; bending a short tail alone would kink it.
         knot = .20 * d["streamer_short"]
         p.angles.update(ribbon=knot, ribbon_long=d["streamer_long"] - knot, ribbon_short=d["streamer_short"] - knot)
@@ -686,10 +677,18 @@ class Performance:
         wrist_r_x=[-177, -171, -165, -111, -63, -36, -19, -12, -12, -15, -20, -23, -12, 0, 8, 12, 12],
         wrist_r_y=[130, 126, 144, 192, 214, 224, 230, 232, 232, 230, 222, 210, 207, 188, 177, 172, 172],
         glove=[0, -3, 1, 23, 51, 74, 87, 94, 94, 96, 108, 128, 149, 160, 166, 164, 164],
-        wrist_l_x=[118, 102, 84, 90, 104, 115, 108, 103, 103, 111, 129, 157, 178, 208, 225, 225, 225],
+        wrist_l_x=[118, 102, 84, 97, 137, 154, 108, 103, 103, 111, 129, 157, 178, 208, 225, 225, 225],
         wrist_l_y=[255, 243, 248, 238, 228, 220, 228, 236, 236, 220, 205, 155, 95, 38, 24, 22, 22],
-        palm=[0, -5, -3, 7, 15, 24, 34, 40, 40, 43, 50, 59, 67, 73, 77, 76, 76],
+        palm=[0, -5, -3, 9, 31, 54, 80, 90, 90, 90, 90, 90, 90, 90, 88, 90, 90],
         elbow=[0, -6, -13, -20, -22, -22, -22, -22, -22, -25, -34, -42, -55, -77, -105, -109, -109],
+    )
+
+    # The pouch swings from its strap and the free lock of hair drifts
+    # down after impact. Neither carries a floor contact.
+    fall_overlap = Phrasing(
+        [0, .12, .34, .48, .58, .76, .95, 1.26, 1.44, 1.53, 1.65, 1.79, 1.98, 2.2],
+        pouch=[0, -3,   7,  16,  -5,   4,   2,    9,   15,   -8,    5,   -2,   .8,   0],
+        hair= [0,  0,   0,   0,   0,   0,   0,    0,    5,   11,   -6,    3,  -.8,   0],
     )
 
     def die(self, t):
@@ -698,9 +697,11 @@ class Performance:
         k = self.death_phrase.at(t)
         p.orient("chest", k["ribs"])
         p.orient("head", k["skull"])
-        lag = self.death_phrase.at(t - .065)["skull"] - k["skull"]
+        lag = (self.death_phrase.at(t - .065)["skull"] - k["skull"]) * smooth((1.66 - t) / .10)
         rest = smooth((t - 1.16) / .36)
-        p.angles["hair_r"] = .50 * lag - 5 * rest
+        overlap = self.fall_overlap.at(t)
+        p.angles["pouch"] = overlap["pouch"]
+        p.angles["hair_r"] = .50 * lag - 5 * rest + overlap["hair"]
         p.angles["hair_l"] = .65 * lag + 2 * rest
 
         # Once the cheek-side hair reaches the floor, let the ribs take the
@@ -722,14 +723,15 @@ class Performance:
         for socket in ("upper_arm_r", "pauldron_r"):
             p.place(socket, add(p.frame(socket)[0], (8 * roll, 30 * roll)))
 
-        # The open hand takes the first load. Its heel has one planted contact
-        # while the elbow folds; the spent hand slides out at the very end.
+        # Take the first load on the far fingertips. Roll onto the palm
+        # around the same index finger before the elbow gives way.
         far_shoulder = p.frame("upper_arm_l")[0]
         reach = add(far_shoulder, (k["wrist_l_x"], k["wrist_l_y"]))
         p.orient("hand_l", k["palm"])
-        palm_depth = self.ground.bottom(p, only=("hand_l",)) - p.frame("hand_l")[0][1]
-        brace = smooth((t - .46) / .24)
-        far_target = (mix(reach[0], 1038, brace),
+        palm_depth = self.ground.bottom(p, only=("hand_l-ground",)) - p.frame("hand_l")[0][1]
+        index_x = turn((-14, 137), k["palm"])[0]
+        brace = smooth((t - .438) / .029)
+        far_target = (mix(reach[0], 1146 - index_x, brace),
                       mix(reach[1], self.ground.floor - 13 - palm_depth, brace))
         p.solve_two("upper_arm_l", "forearm_l", "hand_l", far_target, bend=1)
         # As the shoulder passes the planted palm, tuck the upper arm back and
@@ -758,15 +760,19 @@ class Performance:
         # beside the belt so the foreground gauntlet lands below the cheek.
         near_shoulder = p.frame("upper_arm_r")[0]
         near_target = add(near_shoulder, (k["wrist_r_x"], k["wrist_r_y"]))
-        # Roll through the narrow edge of the glove before the palm takes weight.
+        # Turn the back of the hand toward the viewer before taking weight.
         palm_roll = smooth((t - 1.04) / .35)
         glove_angle = mix(k["glove"], 180, palm_roll)
-        edge_time = 1.18
         p.orient("hand_r", glove_angle)
-        glove = "hand_r-open" if t < edge_time else "hand_r-ground"
-        glove_depth = self.ground.bottom(p, only=(glove,)) - p.frame("hand_r")[0][1]
-        contact = smooth((t - 1.20) / .27)
-        near_target = (near_target[0], mix(near_target[1], self.ground.floor - glove_depth, contact))
+        glove_depth = self.ground.bottom(p, only=("hand_r-ground",)) - p.frame("hand_r")[0][1]
+        # Round the hand-off from reach to contact. At full extension the
+        # two-link solve has an infinite angular derivative and snaps shut.
+        reach_y = near_shoulder[1] + 241
+        floor_y = self.ground.floor - glove_depth
+        cushion = max(0.0, 30 - abs(reach_y - floor_y))
+        target_y = min(reach_y, floor_y) - cushion**2 / 120
+        contact = smooth((t - 1.20) / .16)
+        near_target = (near_target[0], mix(near_target[1], target_y, contact))
         p.solve_two("upper_arm_r", "forearm_r", "hand_r", near_target, bend=1)
         p.orient("hand_r", glove_angle)
 
@@ -792,57 +798,18 @@ class Performance:
         return p
 
     def assemble(self):
-        setup_order = self.slots
-        # Keep the small-pauldron arm behind the shirt. The front glove only
-        # comes around the silhouette when it actually closes on the shaft.
-        far_stack = ["upper_arm_l", "pauldron_l", "forearm_l", "hand_l"]
-        weapon_stack = ["weapon", "weapon_head", "ribbon_long", "ribbon_short", "ribbon"]
-        near_sleeve = ["upper_arm_r", "pauldron_r", "forearm_r"]
-        thrust_fx = ["thrust_streak", "thrust_flash"]
-        moved_attack = {*far_stack, *weapon_stack, *near_sleeve, "hand_r", *thrust_fx}
-        grasp_order = [n for n in setup_order if n not in moved_attack]
-        grasp_order[0:0] = far_stack
-        # The large shoulder plate belongs to the camera-side arm. Its blue
-        # sleeve, plate and cuff turn together in front of the breastplate.
-        shoulder_plane = grasp_order.index("pouch") + 1
-        grasp_order[shoulder_plane:shoulder_plane] = near_sleeve
-        # The prop crosses both clothing and hat in the foreground. Only the
-        # fingers on its exposed wood cover it during a grip; thrust FX overlay the blade tip.
-        grasp_order.extend([*weapon_stack, "hand_r", *thrust_fx])
-        caught_order = [n for n in grasp_order if n != "hand_l"]
-        caught_order.insert(caught_order.index("hand_r"), "hand_l")
-        # Spine backfills unreserved positions in setup order. Reserve the
-        # shifted clothing as well as the two arm chains.
-        def attack_offsets(order):
-            target = {name: index for index, name in enumerate(order)}
-            return [{"slot": name, "offset": target[name] - old} for old, name in enumerate(setup_order)
-                    if old != target[name]]
+        # Recoil inherits setup order. The seated forearm needs its own
+        # depth key because it rests on the raised knee for the whole loop.
+        def draw_offsets(**pose):
+            target = {name: i for i, name in enumerate(slot_order(self.slots, **pose))}
+            return [{"slot": name, "offset": target[name] - i}
+                    for i, name in enumerate(self.slots) if target[name] != i]
 
-        # The small-pauldron arm reaches around the far side of the coat.
-        cast_offsets = attack_offsets(far_stack + [name for name in setup_order if name not in far_stack])
-        ready_order = [n for n in setup_order if n != "upper_arm_r"]
-        ready_order.insert(ready_order.index("pauldron_r"), "upper_arm_r")
-        ready_offsets = attack_offsets(ready_order)
-        grasp_offsets = attack_offsets(grasp_order)
-        caught_offsets = attack_offsets(caught_order)
-        # In the crouch, the floating broom sits behind the silhouette and the near right leg crosses ahead of the far left leg under the coat.
-        broom_slots = [n for n in setup_order if n in ("weapon", "weapon_head", "ribbon_long", "ribbon_short", "ribbon")]
-        near_leg = [n for n in setup_order if n in ("thigh_r", "shin_r", "boot_r")]
-        relaxed_order = broom_slots + [n for n in setup_order if n not in (*broom_slots, *near_leg)]
-        leg_at = relaxed_order.index("coat_r")
-        relaxed_order[leg_at:leg_at] = near_leg
-        relaxed_offsets = attack_offsets(relaxed_order)
-        near_arm = ["upper_arm_r", "pauldron_r", "forearm_r", "hand_r"]
-        limbs_and_broom = {*far_stack, *near_arm, *broom_slots}
-        standing_body = [n for n in setup_order if n not in limbs_and_broom]
-        fallen_body = [n for n in relaxed_order if n not in limbs_and_broom]
-        held_offsets = attack_offsets([*far_stack, *standing_body, *broom_slots, *near_arm])
-        fallen_offsets = attack_offsets([*broom_slots, *far_stack, *fallen_body, *near_arm])
         clips = {}
         def solved(name, duration, maker, beats, extra_tracks, *, loop=False, draw=None, cues=None):
             # Both feet and palms have fixed contacts through a fast waist turn.
             # Resolve that counter-rotation before simplifying the linear keys.
-            rate = {"attack": 192, "guard": 96, "cast": 96, "die": 96}.get(name, 60)
+            rate = {"guard": 192, "cast": 96, "die": 96}.get(name, 60)
             times = sample_times(duration, rate, beats)
             piece = {"duration":duration,"loop":loop,
                      "tracks": bake(times,[self.articulate_pauldrons(support_garment(maker(t))) for t in times],beats) + extra_tracks}
@@ -852,70 +819,84 @@ class Performance:
                 piece["events"] = [{"t":t,"name":n} for t,n in cues]
             clips[name] = piece
         # Track 0 idle_loop owns upright breathing; Track 1 blink_loop owns asynchronous blinking.
-        solved("idle_loop", 2.6, self.idle, [1.3], face([(0, "neutral")], [(0, "neutral")]), loop=True)
+        solved("idle_loop", 2.6, self.idle, [1.06], face([(0, "neutral")]), loop=True)
         clips["blink_loop"] = {
             "duration": 3.6,
             "loop": True,
             "tracks": [
-                channel("eye_r", "attachment", [(0, "neutral"), (1.84, "closed"), (1.975, "neutral"), (3.6, "neutral")], slot=True),
-                channel("eye_l", "attachment", [(0, "neutral"), (1.84, "closed"), (1.975, "neutral"), (3.6, "neutral")], slot=True),
+                channel("eyes", "attachment", [
+                    (0, "neutral"), (1.776, "blinking"), (1.84, "closed"),
+                    (1.975, "blinking"), (2.10, "neutral"), (3.6, "neutral"),
+                ], slot=True),
+            ] + [
+                channel(f"lid_{side}", "scale", [
+                    (0, [1, 1]), (1.776, [1, 1], "push"), (1.84, [1, .24]),
+                    (1.975, [1, .24], "catch"), (2.10, [1, 1]), (3.6, [1, 1]),
+                ])
+                for side in ("r", "l")
             ],
         }
-        thrust_tracks = [
-            channel("thrust_streak", "attachment", [(0, None), (.468, "thrust_streak"), (.654, None)], slot=True),
-            channel("thrust_streak", "alpha", [(0, [0]), (.468, [0]), (.492, [.78]), (.518, [.96]), (.548, [.94]), (.588, [.52]), (.650, [0]), (1.05, [0])], slot=True),
-            channel("thrust_flash", "attachment", [(0, None), (.512, "thrust_flash"), (.640, None)], slot=True),
-            channel("thrust_flash", "alpha", [(0, [0]), (.512, [0]), (.530, [.80]), (.540, [1.0]), (.560, [.82]), (.600, [.26]), (.636, [0]), (1.05, [0])], slot=True),
-        ]
-        solved("attack",1.05,self.attack,[*self.attack_phrase.times,*self.step_phrase.times,*self.thrust_fx_phrase.times,.654],
-               face([(0,"neutral"),(.11,"attack"),(.73,"neutral")])+
-               weapon_flip_tracks(.145,.82)+thrust_tracks+[
-                   channel("forearm_r","attachment",[(0,"grasp")],slot=True),
-                   channel("forearm_l","attachment",[(0,"grasp")],slot=True),
-                   channel("hand_l","attachment",[(0,"hand_l"),(self.attack_catch,"grip"),(self.attack_release,"hand_l")],slot=True)],
-               draw=[{"t":0,"offsets":ready_offsets},{"t":.110,"offsets":grasp_offsets},
-                     {"t":self.attack_catch,"offsets":caught_offsets},
-                     {"t":self.attack_release,"offsets":grasp_offsets},{"t":.895,"offsets":ready_offsets}],
-               cues=[(self.attack_hit,"attack_hit")])
-        guard_ward_tracks = [
-            channel("sigil_inner", "attachment", [(0, None), (.07, "sigil_inner"), (.50, None)], slot=True),
-            channel("sigil_inner", "alpha", [(0, [0]), (.07, [0]), (.14, [.52]), (.18, [.72]), (.34, [.55]), (.48, [0]), (.72, [0])], slot=True),
-            channel("sigil_core", "attachment", [(0, None), (.09, "sigil_core"), (.46, None)], slot=True),
-            channel("sigil_core", "alpha", [(0, [0]), (.09, [0]), (.15, [.58]), (.18, [.78]), (.32, [.48]), (.45, [0]), (.72, [0])], slot=True),
-        ]
-        solved("guard", .72, self.guard, [*self.guard_phrase.times, *self.guard_ward_phrase.times, .50],
-               face([(0, "neutral"), (.06, "attack"), (.54, "neutral")], [(0, "neutral"), (.06, "closed"), (.54, "neutral")])
-               + guard_ward_tracks + [
-                   channel("forearm_r", "attachment", [(0, "grasp")], slot=True),
+        clips["attack"] = attack_timeline(self, draw_offsets, [*glaive_throws(self), SpellAttack(self)])
+        solved("guard", .72, self.guard, [*self.guard_phrase.times, *self.guard_impact.times, *self.close_hand.times],
+               face([(0, "neutral"), (.048, "attack"), (.194, "hurt"), (.247, "attack"), (.56, "neutral")],
+                    [(0, "neutral"), (.052, "closed"), (.152, "hurt"), (.279, "closed"), (.55, "neutral")]) + [
                    channel("forearm_l", "attachment", [(0, "grasp")], slot=True),
-                   channel("hand_l", "attachment", [(0, "hand_l"), (.09, "casting"), (.54, "hand_l")], slot=True),
+                   channel("hand_r", "attachment", [(0, "hand_r"), (.054, "side"), (.07, "roll"),
+                           (.086, "hang"), (.103, "block"),
+                           (.527, "hang"), (.555, "roll"), (.579, "side"), (.598, "hand_r")], slot=True),
+                   channel("cuff_lip_r", "attachment", [(0, None), (.086, "lip"), (.555, None)], slot=True),
+                   channel("cuff_lip_l", "attachment", [(0, None), (.069, "lip"), (self.guard_catch, None), (self.guard_release, "lip"), (.564, None)], slot=True),
+                   channel("hand_l", "attachment", [(0, "hand_l"), (.069, "cup"), (self.guard_catch, "grip"),
+                           (self.guard_release, "cup"), (.564, "hand_l")], slot=True),
+                   channel("wrap_l", "attachment", [(0, None), (.126, "cup"), (self.guard_catch, "grip"),
+                           (self.guard_release, "cup"), (.483, None)], slot=True),
+                   channel("sigil_inner", "attachment", [(0, None), (.168, "staff_impact"), (.263, None)], slot=True),
+                   channel("sigil_inner", "alpha", [(0, [0]), (.168, [0]), (.180, [1]), (.196, [.96]),
+                           (.219, [.64]), (.263, [0])], slot=True),
                ],
-               draw=[{"t": 0, "offsets": ready_offsets}, {"t": .06, "offsets": grasp_offsets}, {"t": .58, "offsets": ready_offsets}],
                cues=[(.18, "guard_brace")])
-        solved("hurt",.8,self.hurt,self.hurt_phrase.times,face([(0,"neutral"),(.035,"hurt"),(.48,"neutral")]))
+        solved("hurt", .8, self.hurt, self.hurt_phrase.times,
+               face([(0, "neutral"), (.035, "hurt"), (.39, "closed"), (.455, "attack"), (.60, "neutral")],
+                    [(0, "neutral"), (.035, "hurt"), (.40, "closed"), (.62, "neutral")]))
         sigil_tracks = [
             channel("sigil_outer", "attachment", [(0, None), (.09, "sigil_outer"), (.92, None)], slot=True),
-            channel("sigil_outer", "alpha", [(0, [0]), (.09, [0]), (.14, [.45]), (.23, [.95]), (.65, [.95]), (.90, [0]), (1.3, [0])], slot=True),
+            channel("sigil_outer", "alpha", [(0, [0]), (.14, [0]), (.19, [.52]), (.23, [.95]), (.65, [.95]), (.90, [0]), (1.3, [0])], slot=True),
             channel("sigil_inner", "attachment", [(0, None), (.09, "sigil_inner"), (.92, None)], slot=True),
-            channel("sigil_inner", "alpha", [(0, [0]), (.09, [0]), (.14, [.42]), (.24, [.95]), (.60, [.95]), (.82, [0]), (1.3, [0])], slot=True),
+            channel("sigil_inner", "alpha", [(0, [0]), (.14, [0]), (.19, [.48]), (.24, [.95]), (.60, [.95]), (.82, [0]), (1.3, [0])], slot=True),
             channel("sigil_core", "attachment", [(0, None), (.14, "sigil_core"), (.74, None)], slot=True),
             channel("sigil_core", "alpha", [(0, [0]), (.14, [0]), (.22, [.85]), (.26, [1.0]), (.38, [.78]), (.55, [.70]), (.72, [0]), (1.3, [0])], slot=True),
         ]
-        solved("cast",1.3,self.cast,[*self.cast_phrase.times,*self.sigil_phrase.times,.92],
-               face([(0,"neutral"),(.12,"attack"),(.58,"neutral")]) + sigil_tracks + [
-                   channel("hand_l", "attachment", [(0, "hand_l"), (.14, "casting"), (.90, "hand_l")], slot=True)],
-               draw=[{"t":0,"offsets":cast_offsets}], cues=[(.25,"cast_release")])
-        solved("relaxed_loop",8,self.relaxed,[i*0.5 for i in range(1, 16)],
-               face([(0,"ponder"),(2.32,"closed"),(2.47,"ponder"),(6.08,"closed"),(6.23,"ponder")],[(0,"ponder")]) + [
-                   channel("hand_r", "attachment", [(0, "hand_r-back")], slot=True)],
-               loop=True,draw=[{"t":0,"offsets":relaxed_offsets}])
-        solved("die",2.2,self.die,[*self.death_phrase.times, *self.death_lower_phrase.times,
-                                 *self.death_hat_phrase.times, *self.drop_phrase.times],
+        sigil_tracks.extend(spark_tracks(self.cast(.25).track_translation("sigil_root"), [
+            (.242, .60, .26, (54, 126), (278, 243)),
+            (.255, .51, .33, (82, 19), (421, 49)),
+            (.275, .68, .21, (48, -93), (316, -164)),
+        ]))
+        solved("cast", 1.3, self.cast, [*self.cast_phrase.times, *self.point_phrase.times,
+               *self.sigil_phrase.times, .12, .17, .765, .91, .92],
+               face([(0, "neutral"), (.09, "closed"), (.165, "attack"), (.68, "neutral")],
+                    [(0, "neutral"), (.09, "closed"), (.204, "attack"), (.50, "closed"), (.735, "neutral")]) + sigil_tracks + [
+                   channel("forearm_l", "attachment", [(0, "grasp")], slot=True),
+                   channel("cuff_lip_l", "attachment", [(0, None), (.07, "lip"), (.91, None)], slot=True),
+                   channel("hand_l", "attachment", [(0, "hand_l"), (.07, "loosen"), (.12, "gather"),
+                           (.17, "casting"), (.765, "gather"), (.83, "loosen"), (.91, "hand_l")], slot=True)],
+               cues=[(.25,"cast_release")])
+        solved("relaxed_loop", 8, self.relaxed, [i * .5 for i in range(1, 16)],
+               self.merchant_details(), loop=True,
+               draw=[{"t": 0, "offsets": draw_offsets(broom="hovering", crouched=True, knee_rest=True)}])
+        solved("die",2.2,self.die,[*self.death_phrase.times, *self.death_lower_phrase.times, *self.fall_overlap.times,
+                                 *self.death_hat_phrase.times, *self.drop_phrase.times, .438, .467],
                face([(0,"neutral"),(.08,"hurt"),(1.05,"fallen")]) + [
-                   channel("hand_r", "attachment", [(0, "hand_r"), (.12, "loosening"),
-                           (.165, "unfolding"), (.215, "open"),
-                           *((time, name) for time, name, _, _ in GLOVE_ROLL), (1.34, "ground")], slot=True)], draw=[
-                   {"t":0,"offsets":held_offsets}, {"t":.12,"offsets":fallen_offsets}],
+                   channel("cuff_lip_r", "attachment", [(0, None), (.12, "lip")], slot=True),
+                   channel("cuff_lip_l", "attachment", [(0, None), (.338, "lip")], slot=True),
+                   channel("hand_l", "attachment", [(0, "hand_l"), (.338, "ground")], slot=True),
+                   channel("hand_r", "attachment", [(0, "hand_r"), (.12, "curl"), (.185, "open"),
+                           (1.07, "reach"), (1.235, "ground")], slot=True),
+                   channel("fingers_r", "rotate", [(0, 0), (.185, -20), (.29, 5), (.47, -5),
+                           (.62, 8), (.81, -4), (.97, -1), (1.07, 15), (1.235, 0)]),
+                   channel("fingers_r", "scale", [(0, [1, 1]), (.185, [.68, 1]), (.33, [1, 1]),
+                           (1.07, [1.18, 1]), (1.235, [1, 1])]),
+               ], draw=[
+                   {"t": .12, "offsets": draw_offsets(broom="dropped", crouched=True)}],
                cues=[(.12,"weapon_release")])
         return clips
 

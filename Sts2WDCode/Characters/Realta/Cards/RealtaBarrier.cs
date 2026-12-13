@@ -13,7 +13,11 @@ public sealed class RealtaBarrier() : RealtaSpellCard(1, CardType.Skill, CardRar
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
-        if (SpellActive) await CreatureCmd.GainBlock(Owner.Creature, (BlockVar)DynamicVars["SpellBlock"], cardPlay);
+        if (SpellActive)
+        {
+            PlaySpellCast();
+            await CreatureCmd.GainBlock(Owner.Creature, (BlockVar)DynamicVars["SpellBlock"], cardPlay);
+        }
     }
     protected override void OnUpgrade()
     {

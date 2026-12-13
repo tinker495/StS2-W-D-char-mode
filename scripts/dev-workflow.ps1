@@ -17,8 +17,28 @@ function Initialize-DevelopmentDotNet([string]$ProjectRoot) {
 function Get-DevelopmentPaths([string]$ProjectRoot, [string]$DotNet) {
     Push-Location -LiteralPath $ProjectRoot
     try {
-        $propertyJson = & $DotNet msbuild Sts2WD.csproj '-getProperty:Sts2Path,Sts2DataDir,GodotPath,ModsPath'
-        if ($LASTEXITCODE -ne 0) { throw 'Cannot resolve project paths. Run the restore task first.' }
+        # Windows PowerShell wraps redirected native stderr in ErrorRecord.
+        # Keep MSBuild's diagnosis even when evaluation stops before restore.
+        $previous = $ErrorActionPreference
+        try {
+            $ErrorActionPreference = 'Continue'
+            $result = & $DotNet msbuild Sts2WD.csproj '-getProperty:Sts2Path,Sts2DataDir,GodotPath,ModsPath' 2>&1
+            $code = $LASTEXITCODE
+        } finally {
+            $ErrorActionPreference = $previous
+        }
+        if ($code -ne 0) {
+            $details = $result -join [Environment]::NewLine
+            $hint = if ($details -match 'MSB4143|Steam@SteamPath|HKEY_') {
+                'Steam registry lookup failed. Set Sts2Path in local.props or use a host with registry access.'
+            } elseif ($details -match 'NETSDK1004|NETSDK1064') {
+                'Project dependencies are missing. Run dev.ps1 restore.'
+            } else {
+                'Cannot evaluate Sts2WD.csproj. Check the MSBuild diagnostic below.'
+            }
+            throw "$hint (exit $code)$([Environment]::NewLine)$details"
+        }
+        $propertyJson = $result | Where-Object { $_ -is [string] }
         return ($propertyJson -join "`n" | ConvertFrom-Json).Properties
     } finally {
         Pop-Location

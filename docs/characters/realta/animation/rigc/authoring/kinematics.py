@@ -7,7 +7,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from author_rig import HAND_R_OPEN_SPEC, rotate, shortest
+from author_rig import rotate, shortest
 
 
 def add(a, b):
@@ -45,15 +45,17 @@ class Pose:
             return add(at, move), angle
         parent_at, parent_angle = self.frame(parent)
         relative = delta(at, self.canvas.bones[parent]["pivot"])
-        return add(parent_at, turn(add(relative, move), parent_angle)), parent_angle + angle
+        origin = add(parent_at, turn(add(relative, move), parent_angle))
+        return origin, angle if entry.get("inherit") == "onlyTranslation" else parent_angle + angle
 
     def transform(self, name, point):
         at, angle = self.frame(name)
         return add(at, turn(delta(point, self.canvas.bones[name]["pivot"]), angle))
 
     def orient(self, name, world_delta):
-        parent = self.canvas.bones[name].get("parent")
-        parent_angle = self.frame(parent)[1] if parent else 0.0
+        entry = self.canvas.bones[name]
+        parent = entry.get("parent")
+        parent_angle = self.frame(parent)[1] if parent and entry.get("inherit") != "onlyTranslation" else 0.0
         self.angles[name] = shortest(world_delta - parent_angle)
 
     def place(self, name, point):
@@ -83,21 +85,31 @@ class Pose:
         self.orient(upper, first - heading(v1))
         self.orient(lower, first + math.degrees(elbow) - heading(v2))
 
-    def hold(self, name, angle, point):
-        self.orient(name, angle)
-        self.place(name, point)
+    def place_broom(self, angle, point):
+        self.orient("shaft_axis", angle)
+        self.place("weapon", point)
 
     def aimed_grip(self, hand_angle, grip, weapon_angle):
         bones = self.canvas.bones
         offset = turn(delta(bones["weapon"]["pivot"], bones["hand_r"]["pivot"]), hand_angle)
         self.solve_two("upper_arm_r", "forearm_r", "hand_r", delta(grip, offset))
         self.orient("hand_r", hand_angle)
-        self.orient("weapon", weapon_angle)
+        # In a Spine crossfade the shortest wrist and shaft rotations can add
+        # up to almost a full turn. Follow the grip position, but mix the angle
+        # in world space and slide the child along that independent axis.
+        self.orient("shaft_axis", weapon_angle)
 
     def track_translation(self, name):
         dx, dy = self.moves.get(name, (0.0, 0.0))
-        parent = self.canvas.bones[name].get("parent")
-        return rotate(dx, -dy, -self.canvas.rotation.get(parent, 0.0))
+        entry = self.canvas.bones[name]
+        parent = entry.get("parent")
+        x, y = rotate(dx, -dy, -self.canvas.rotation.get(parent, 0.0))
+        if entry.get("inherit") == "noScale":
+            # Spine still scales the child's offset in this mode. Keep the
+            # authored slide in canvas units when changing the parent's scale.
+            sx, sy = self.scales.get(parent, (1.0, 1.0))
+            return x / sx, y / sy
+        return x, y
 
 
 def opacity_hull(item, images):
@@ -120,35 +132,9 @@ class Ground:
     def __init__(self, canvas, images):
         self.items = []
         for item in canvas.parts:
-            if item["name"].startswith(("eye_", "mouth")):
+            if item["name"].startswith(("eyes-", "mouth-")):
                 continue
             self.items.append((item["name"], item["bone"], opacity_hull(item, images)))
-        # Register derived hand_r-open hull from mirrored hand_l.png and align upright hand_r-ground
-        # hull with its 180 deg setup-space attachment flip around hand_r's wrist pivot.
-        hand_l_item = next(item for item in canvas.parts if item["name"] == "hand_l")
-        hand_l_hull = next(pts for name, _, pts in self.items if name == "hand_l")
-        lx0, ly0, lw, lh = hand_l_item["rect"]
-        l_piv = canvas.bones["hand_l"]["pivot"]
-        r_piv = canvas.bones["hand_r"]["pivot"]
-        l_rot = canvas.rotation["hand_l"]
-        r_rot = canvas.rotation["hand_r"]
-        u_hull = hand_l_hull[:, 0] - (lx0 + lw / 2.0)
-        v_hull = (ly0 + lh / 2.0) - hand_l_hull[:, 1]
-        u_w = l_piv[0] - (lx0 + lw / 2.0)
-        v_w = (ly0 + lh / 2.0) - l_piv[1]
-        w_scale, l_scale, extra_rot = HAND_R_OPEN_SPEC
-        ang = -l_rot + extra_rot
-        pts = []
-        for u, v in zip(u_hull, v_hull):
-            bx, by = rotate((u - u_w) * w_scale, (v - v_w) * l_scale, ang)
-            cx, cy = rotate(bx, by, r_rot)
-            pts.append((r_piv[0] + cx, r_piv[1] - cy))
-        self.items.append(("hand_r-open", "hand_r", np.array(pts, dtype=np.float32)))
-        r_piv_arr = np.array(r_piv, dtype=np.float32)
-        self.items = [
-            (name, bone, (2.0 * r_piv_arr - hull) if name == "hand_r-ground" else hull)
-            for name, bone, hull in self.items
-        ]
         self.floor = max(float(points[:, 1].max()) for _, _, points in self.items)
         self.broom = next(points for name, _, points in self.items if name == "weapon")
         self.grip = canvas.bones["weapon"]["pivot"]

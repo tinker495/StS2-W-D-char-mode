@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Sts2WD/scenes/realta/ground_contacts.gd" id="1_contacts"]
+[ext_resource type="PackedScene" path="res://Sts2WD/scenes/shared/ground_shadow.tscn" id="2_shadow"]
+
+[node name="GroundShadow" type="Node2D"]
+show_behind_parent = true
+script = ExtResource("1_contacts")
+
+[node name="Body" parent="." instance=ExtResource("2_shadow")]
+
+[node name="SoleR" parent="." instance=ExtResource("2_shadow")]
+
+[node name="SoleL" parent="." instance=ExtResource("2_shadow")]
+
+[node name="Palm" parent="." instance=ExtResource("2_shadow")]
+
+[node name="Broom" parent="." instance=ExtResource("2_shadow")]
+
+[node name="Hat" parent="." instance=ExtResource("2_shadow")]

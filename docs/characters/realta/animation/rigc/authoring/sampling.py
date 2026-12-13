@@ -6,6 +6,15 @@ import numpy as np
 from scipy.interpolate import CubicHermiteSpline, PchipInterpolator
 
 
+def smooth(value):
+    value = max(0.0, min(1.0, value))
+    return value * value * (3 - 2 * value)
+
+
+def mix(a, b, weight):
+    return a + (b - a) * weight
+
+
 class Phrasing:
     """Shape-preserving motion between unequal beats, with a stationary start and finish."""
 

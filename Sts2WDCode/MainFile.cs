@@ -21,6 +21,7 @@ public partial class MainFile : Node
 
         harmony.PatchAll(assembly);
 
+        Characters.Realta.Realta.RegisterCombatHooks();
         Characters.Realta.RealtaEnchantments.Initialize();
         Characters.Althea.AltheaRules.Initialize();
         Characters.Erenil.ErenilResources.Initialize();
