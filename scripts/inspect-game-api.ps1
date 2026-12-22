@@ -34,6 +34,7 @@ if (-not $OutputDirectory) {
 }
 $OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory)
 if (Test-Path -LiteralPath $OutputDirectory) { throw 'Use a fresh -OutputDirectory so earlier evidence is preserved.' }
+Invoke-ArtifactsBudgetPrune -ProjectRoot $projectRoot -Protect @($OutputDirectory)
 New-Item -ItemType Directory -Path $OutputDirectory | Out-Null
 New-Item -ItemType File -Path (Join-Path $OutputDirectory '.gdignore') | Out-Null
 $sourceDirectory = Join-Path $OutputDirectory 'source'

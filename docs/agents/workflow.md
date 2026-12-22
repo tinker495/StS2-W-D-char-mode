@@ -63,6 +63,16 @@ Create PR-only screenshots, comparison renders, evidence notes, and one-off rend
 
 Before staging, confirm that each PR-only output is ignored with `git check-ignore -- <path>` and that `git ls-files -- <path>` returns no entries. Stage explicit product and documentation paths. For human-facing procedures, see [development tools](/docs/development-tools.md#pr-자료-보관).
 
+## Local Artifacts Retention
+
+The ignored `artifacts/` directory has a **5 GiB** automatic retention cap (`5.0 GiB` trigger → `3.5 GiB` target watermark, overridable via `STS2WD_ARTIFACTS_MAX_GB` or `--max-gb` / `--target-gb`).
+
+- **Automatic enforcement:** `dev.ps1` (`build`, `check`, `import`, `editor`, `anim`, `card-tests`, `publish`, `deploy`), `scripts/observe.ps1`, `scripts/inspect-game-api.ps1`, and `scripts/check-rigc-package.ps1` automatically call `scripts/prune_artifacts.py --auto` via `Invoke-ArtifactsBudgetPrune` in [dev-workflow.ps1](/scripts/dev-workflow.ps1).
+- **Standalone runs:** After running tools outside `dev.ps1` (such as direct `rigc render` or `scripts/check_rigc_seams.py`), delete superseded intermediate passes and run `python -X utf8 -B scripts/prune_artifacts.py --auto` or `dev.ps1 prune`.
+- **Protected entries:** `artifacts/.gdignore`, `artifacts/mods/Sts2WD/`, any directory containing `artifacts/<dir>/.keep`, active `--protect` targets (and their enclosing run directory), entries modified within the 60-second active-write grace window in `--auto` mode, and the newest 2 `local-install-backup-*` plus newest 3 `packaging-*` entries under `artifacts/runtime/<entry>/`.
+- **Eviction order:** Tier 1 ephemeral runs, logs, renders, old backups, and ad-hoc experiment directories oldest first → older `artifacts/pr-<task>/` directories oldest first → oldest unpinned children inside an oversized active `artifacts/pr-<task>/` directory before considering whole-directory removal.
+- **Manual inspection and cleanup:** `dev.ps1 prune -Status`, `dev.ps1 prune -DryRun`, `dev.ps1 prune`, or `python -X utf8 -B scripts/prune_artifacts.py --force --target-gb <GiB>`.
+
 ## Toolchain and Pipeline Updates
 
 - **Mandatory artifact refresh:** Whenever an authoring, compilation, or verification tool (such as the local `rig-c` packages or conversion scripts) is updated, sync bundled agent skills where applicable (`rigc skills install --copy`) and rebuild all existing tracked outputs produced by that tool (`dev.ps1 anim`, `--sync-params`, `dev.ps1 import`) in the same change before running verification.

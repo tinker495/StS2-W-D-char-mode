@@ -257,3 +257,32 @@ function Install-ModPackage {
         removedFiles = $removedFiles
     }
 }
+
+function Invoke-ArtifactsBudgetPrune {
+    param(
+        [Parameter(Mandatory)][string]$ProjectRoot,
+        [string[]]$Protect = @()
+    )
+
+    $pruner = Join-Path $ProjectRoot 'scripts/prune_artifacts.py'
+    if (-not (Test-Path -LiteralPath $pruner -PathType Leaf)) { return }
+    $artifactsDir = Join-Path $ProjectRoot 'artifacts'
+    if (-not (Test-Path -LiteralPath $artifactsDir -PathType Container)) { return }
+    $python = Get-Command python -ErrorAction SilentlyContinue
+    if (-not $python) { return }
+
+    $arguments = @('-X', 'utf8', '-B', $pruner, '--auto')
+    foreach ($item in $Protect) {
+        if ($item) { $arguments += @('--protect', $item) }
+    }
+    $previous = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        $output = & $python.Source @arguments 2>&1
+        foreach ($line in $output) {
+            if ($null -ne $line) { Write-Host $line.ToString() }
+        }
+    } finally {
+        $ErrorActionPreference = $previous
+    }
+}

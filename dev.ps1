@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Position=0)]
-    [ValidateSet('hooks', 'doctor', 'restore', 'import', 'verify', 'build', 'check', 'rebase', 'anim', 'card-tests', 'api', 'api-tests', 'observe', 'publish', 'deploy', 'editor')]
+    [ValidateSet('hooks', 'doctor', 'restore', 'import', 'verify', 'build', 'check', 'rebase', 'anim', 'card-tests', 'api', 'api-tests', 'observe', 'publish', 'deploy', 'editor', 'prune')]
     [string]$Task = 'build',
     [Parameter(Position=1)]
     [ValidateSet('all', 'idle', 'idle_loop', 'blink_loop', 'attack', 'guard', 'hurt', 'cast', 'powerup', 'die', 'relaxed', 'relaxed_loop')]
@@ -43,7 +43,12 @@ param(
     [ValidateRange(0, 20)]
     [int]$ContextLines = 8,
     [ValidateSet('unspecified', 'sandbox', 'escalated', 'local')]
-    [string]$ExecutionContextLabel = 'unspecified'
+    [string]$ExecutionContextLabel = 'unspecified',
+    [double]$MaxGb,
+    [double]$TargetGb,
+    [switch]$DryRun,
+    [switch]$Status,
+    [switch]$Force
 )
 
 $ErrorActionPreference = 'Stop'
@@ -53,6 +58,18 @@ if (-not $PSBoundParameters.ContainsKey('Configuration') -and $Task -in @('publi
 $projectRoot = $PSScriptRoot
 . (Join-Path $projectRoot 'scripts/dev-workflow.ps1')
 $diagnosticRoot = $null
+if ($Task -eq 'prune') {
+    $pruneArgs = @('-X', 'utf8', '-B', (Join-Path $projectRoot 'scripts/prune_artifacts.py'))
+    if ($PSBoundParameters.ContainsKey('MaxGb')) { $pruneArgs += @('--max-gb', "$MaxGb") }
+    if ($PSBoundParameters.ContainsKey('TargetGb')) { $pruneArgs += @('--target-gb', "$TargetGb") }
+    if ($DryRun) { $pruneArgs += '--dry-run' }
+    if ($Status) { $pruneArgs += '--status' }
+    if ($Force) { $pruneArgs += '--force' }
+    & python @pruneArgs
+    if ($LASTEXITCODE -ne 0) { throw "Artifacts prune failed (exit $LASTEXITCODE)." }
+    return
+}
+
 if ($Task -eq 'observe') {
     if (-not $ScriptPath) { throw 'observe requires -ScriptPath <temporary PowerShell script>.' }
     & (Join-Path $projectRoot 'scripts/observe.ps1') -ScriptPath $ScriptPath -OutputDirectory $OutputDirectory
@@ -77,6 +94,7 @@ if ($Task -eq 'api') {
 if ($Task -eq 'card-tests') {
     # Human requester: wjdrb, 2026-10-25: add formal card-preview tests and
     # connect them to a local command using the installed game DLL.
+    Invoke-ArtifactsBudgetPrune -ProjectRoot $projectRoot
     & (Join-Path $projectRoot 'scripts/test-card-previews.ps1') -Configuration $Configuration
     return
 }
@@ -147,6 +165,7 @@ function New-ObservationDirectory([string]$Prefix) {
     New-Item -ItemType File -Path (Join-Path $artifacts '.gdignore') -Force | Out-Null
     $directory = Join-Path $artifacts ($Prefix + '-' + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $directory | Out-Null
+    Invoke-ArtifactsBudgetPrune -ProjectRoot $projectRoot -Protect @($directory)
     return $directory
 }
 
@@ -347,6 +366,7 @@ try {
         return
     }
     if ($Task -eq 'build') {
+        Invoke-ArtifactsBudgetPrune -ProjectRoot $projectRoot
         Invoke-DotNetBuild $Configuration
         return
     }
@@ -428,10 +448,13 @@ try {
                 [System.IO.Path]::GetFullPath((Join-Path $projectRoot $OutputDirectory))
             }
             if (Test-Path -LiteralPath $animationOutput) { throw 'Use a fresh -OutputDirectory.' }
+            Invoke-ArtifactsBudgetPrune -ProjectRoot $projectRoot -Protect @($Baseline, $BaselinePackage, $SeedParts)
             New-Item -ItemType Directory -Path $animationOutput | Out-Null
         } else {
+            Invoke-ArtifactsBudgetPrune -ProjectRoot $projectRoot -Protect @($Baseline, $BaselinePackage, $SeedParts)
             $animationOutput = New-ObservationDirectory 'animation'
         }
+        try {
         New-Item -ItemType File -Path (Join-Path $animationOutput '.gdignore') -Force | Out-Null
         Write-Host "Animation output: $animationOutput"
         $spineRuntime = Get-SpineRuntimeExecutable $paths.Sts2Path
@@ -509,17 +532,22 @@ try {
         Write-Host "Frames and comparison sheets: $animationOutput"
         Write-Host "Inspection viewer: $(Join-Path $animationOutput 'review/index.html')"
         return
+        } finally {
+            Invoke-ArtifactsBudgetPrune -ProjectRoot $projectRoot -Protect @($animationOutput, $Baseline, $BaselinePackage, $SeedParts)
+        }
     }
 
     New-Item -ItemType Directory -Path (Join-Path $projectRoot 'artifacts') -Force | Out-Null
     New-Item -ItemType File -Path (Join-Path $projectRoot 'artifacts/.gdignore') -Force | Out-Null
     if ($Task -eq 'check') {
         # Human requester: wjdrb, 2026-10-23: animation import and rig checks run only through `anim`.
+        Invoke-ArtifactsBudgetPrune -ProjectRoot $projectRoot
         Invoke-DotNetBuild $Configuration
         Write-Host 'Build check passed.'
         return
     }
 
+    Invoke-ArtifactsBudgetPrune -ProjectRoot $projectRoot
     $diagnosticRoot = Join-Path $projectRoot ('artifacts/runtime/packaging-' + [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ') + '-' + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $diagnosticRoot | Out-Null
     Write-Host "Diagnostics: $diagnosticRoot"
@@ -605,6 +633,7 @@ try {
         $run.finishedUtc = [DateTime]::UtcNow.ToString('o')
         $run | ConvertTo-Json -Depth 5 |
             Set-Content -LiteralPath (Join-Path $diagnosticRoot 'run.json') -Encoding UTF8
+        Invoke-ArtifactsBudgetPrune -ProjectRoot $projectRoot -Protect @($diagnosticRoot)
     }
 } finally {
     Pop-Location

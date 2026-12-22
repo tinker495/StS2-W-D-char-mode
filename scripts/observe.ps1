@@ -72,6 +72,7 @@ if (-not $OutputDirectory) {
 }
 $OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory)
 if (Test-Path -LiteralPath $OutputDirectory) { throw 'Use a fresh -OutputDirectory so earlier evidence is preserved.' }
+Invoke-ArtifactsBudgetPrune -ProjectRoot $projectRoot -Protect @($OutputDirectory)
 New-Item -ItemType Directory -Path $OutputDirectory | Out-Null
 New-Item -ItemType File -Path (Join-Path $OutputDirectory '.gdignore') | Out-Null
 Write-Host "Observation diagnostics: $OutputDirectory"
@@ -89,6 +90,8 @@ try {
         Write-Host "Observation failed during $($record.phase): $($record.failure)"
     }
     throw
+} finally {
+    Invoke-ArtifactsBudgetPrune -ProjectRoot $projectRoot -Protect @($OutputDirectory)
 }
 $record = Get-Content -LiteralPath (Join-Path $OutputDirectory 'run.json') -Encoding UTF8 -Raw | ConvertFrom-Json
 if ($record.status -ne 'passed' -or $record.phase -ne 'complete') {

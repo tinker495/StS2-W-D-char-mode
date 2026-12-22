@@ -27,6 +27,16 @@ Use repository-root-relative links (`/docs/...`) for cross-directory targets and
 
 Updating any repository authoring, build, or verification tool (such as the local `rig-c` toolchain) or adopting a new standard pipeline requires refreshing or migrating existing tracked outputs so no character remains on stale build artifacts or a superseded pipeline — follow [Toolchain and Pipeline Updates](docs/agents/workflow.md#toolchain-and-pipeline-updates) and [ADR-0008](docs/adr/0008-native-spine-rigs-and-artifact-refresh.md).
 
+## Local Artifacts Budget (5 GiB Cap)
+
+Keep the ignored `artifacts/` run and experiment directory below **5 GiB** (`5.0 GiB` trigger → prunes to `3.5 GiB`).
+
+- `dev.ps1`, `scripts/observe.ps1`, `scripts/inspect-game-api.ps1`, and `scripts/check-rigc-package.ps1` automatically invoke `python -X utf8 -B scripts/prune_artifacts.py --auto` to evict obsolete and oldest unpinned runs whenever `artifacts/` reaches 5 GiB.
+- When running standalone tools outside `dev.ps1` (such as direct `rigc render`, `scripts/check_rigc_seams.py`, or ad-hoc frame dumps under `artifacts/`), delete superseded intermediate passes and run `python -X utf8 -B scripts/prune_artifacts.py --auto` (or `dev.ps1 prune`) before finishing so `artifacts/` stays under 5 GiB.
+- Never remove `artifacts/.gdignore`, `artifacts/mods/Sts2WD/`, or directories pinned with a `artifacts/<dir>/.keep` marker file.
+
+Full policy and eviction rules live in [Local Artifacts Retention](docs/agents/workflow.md#local-artifacts-retention).
+
 ## Task Routing
 
 Before writing code, search the local XERJ index for the affected symbol or behavior in `wd` and in the closest upstream corpus. Use `baselib` for the pinned framework and `template` for the original character template. With the workspace installation of XERJ, run `xerj search --url http://127.0.0.1:19220 --prefix template 'StartingDeck'`, substituting the prefix and query. Open the returned source and check its API against the project's pinned version before adapting the pattern. If the index is unavailable or stale, search the current source checkouts directly.
@@ -47,6 +57,7 @@ Read the matching single source of truth before acting. Formatting, linting, and
 | Install package, PCK contents, `.import` texture compression tiers, or Release/Debug bundle | [Install package and PCK minimization](docs/conventions/packaging/install-package.md) |
 | GitHub issues, PRs, or CI queries (`gh` is off PATH) | [GitHub CLI](docs/agents/workflow.md#github-cli) before the first `gh` call |
 | Local rig-c authoring, rendering, or verification | [Local Rig-C Toolchain](docs/agents/rig-c-local.md) |
+| Local experiment runs, renders, or `artifacts/` cleanup (5 GiB cap) | [Local Artifacts Retention](docs/agents/workflow.md#local-artifacts-retention) |
 
 ### Card Reference Previews
 

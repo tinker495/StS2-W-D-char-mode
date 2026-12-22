@@ -145,3 +145,18 @@ git ls-files -- $prEvidence
 ```
 
 이미지는 GitHub 첨부로 PR에 연결한다. 업로드 권한이나 도구 제한으로 첨부할 수 없으면 로컬 결과를 완료 보고에 제시하고 제한을 설명한다. 첨부를 대신하려고 PR 전용 자료를 커밋하지 않는다.
+
+## 로컬 산출물 용량 관리 (5 GiB 상한)
+
+로컬 `artifacts/` 폴더의 전체 용량이 **5 GiB** 이상에 도달하면 `dev.ps1`·[scripts/observe.ps1](/scripts/observe.ps1)·[scripts/inspect-game-api.ps1](/scripts/inspect-game-api.ps1)·[scripts/check-rigc-package.ps1](/scripts/check-rigc-package.ps1)가 [scripts/prune_artifacts.py](/scripts/prune_artifacts.py)(`--auto`)를 자동 실행해 오래된 임시 실험·렌더·관찰 로그·이전 설치 백업을 `3.5 GiB` 이하로 정리한다. 상한은 `STS2WD_ARTIFACTS_MAX_GB` 환경 변수나 `--max-gb`로 조정할 수 있다.
+
+```powershell
+.\dev.ps1 prune -Status
+.\dev.ps1 prune -DryRun
+.\dev.ps1 prune
+python -X utf8 -B scripts/prune_artifacts.py --force --target-gb 2
+```
+
+- **자동 보호 대상:** `artifacts/.gdignore`, `artifacts/mods/Sts2WD/`, 최신 설치 백업 2개와 최신 패키징 기록 3개(`artifacts/runtime/<항목>/`), 현재 실행 중인 출력 폴더(`--protect` 및 `--auto` 60초 유예).
+- **수동 영구 보존:** 개인 참고 자료처럼 자동 정리에서 제외할 폴더에는 빈 `artifacts/<폴더>/.keep` 파일을 둔다.
+- **정리 순서:** 일반 임시 실행·로그·이전 백업(오래된 순) → 이전 `artifacts/pr-<작업명>/` 폴더(오래된 순) → 단일 활성 `artifacts/pr-<작업명>/` 내부의 오래된 하위 산출물 순으로 제거한다.
