@@ -6,7 +6,7 @@ Mega Crit의 공개 영상과 게임 `v0.107.1`의 장면, Spine 리소스, 상�
 
 | 자료 | 1차 출처 | 확인한 내용과 한계 |
 |---|---|---|
-| Silent 개발 영상 | [2024년 10월 공식 글](https://www.megacrit.com/news/2024-10-02-neowsletter-issue-3/), [원본 GIF](https://www.megacrit.com/images/silent_anim.gif) | 저장된 600×495 GIF의 121프레임, 각 20ms, 전체 2.42초. 피격·대기·공격을 직접 프레임 비교. 출시 전 자료이므로 설치판과 동일하다고 간주하지 않음 |
+| Silent 개발 영상 | [2024년 10월 공식 글](https://www.megacrit.com/news/2024-10-02-neowsletter-issue-3/), [원본 GIF](https://www.megacrit.com/images/silent_anim.gif) | 600×495 GIF의 121프레임, 각 20ms, 전체 2.42초. 피격·대기·공격을 직접 프레임 비교. 출시 전 자료이므로 설치판과 동일하다고 간주하지 않음 |
 | Necrobinder/Osty 영상 | [2025년 10월 공식 글](https://www.megacrit.com/news/2025-10-16-neowsletter-issue-15/), [원본 GIF](https://www.megacrit.com/images/osty_poke3.gif) | 700×432, 130프레임, 각 30ms, 전체 3.90초. 카드 선택·공격·피격 효과가 함께 들어간 화면이며 클립 단독 길이가 아님 |
 | 공식 선택 화면 | [공식 PNG](https://www.megacrit.com/images/steam_screenshot3_new.png), [공식 press kit](https://www.megacrit.com/press-kits/slay-the-spire-2/) | Necrobinder와 Osty의 대형 구도, UI와의 관계. 정지 화면으로 애니메이션 길이나 변형 방식은 판단하지 않음 |
 | 설치판 코드·애니메이션 | `Slay the Spire 2/release_info.json`, `sts2.dll`의 아래 형식·멤버, `SlayTheSpire2.pck`의 아래 리소스 | 메타데이터 직접 확인: **v0.107.1, commit 59260271**, 배포 날짜 `2026-06-18T15:43:56-07:00`. 코드 재생 계약, Spine 리소스의 클립 길이, Ironclad/Silent의 씬별 표본 렌더 확인. 최신 공개판 여부와 완성된 게임 화면 재생은 별개 |

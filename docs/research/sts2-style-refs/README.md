@@ -1,14 +1,14 @@
 # Official StS2 Visual Reference Files
 
-Mega Crit public material downloaded on 2026-10-18. Originals are retained; only rectangular crops at original coordinates and GIF still frames were extracted for comparison. No generative correction, upscaling, or background removal was applied. Copyright belongs to Mega Crit and the relevant rights holders. These are research references, not mod runtime assets.
+Mega Crit public material downloaded on 2026-10-18. Originals without a local copy are named by URL and hash, because every observation uses their crops and still frames. Only rectangular crops at original coordinates and GIF still frames were extracted for comparison. No generative correction, upscaling, or background removal was applied. Copyright belongs to Mega Crit and the relevant rights holders. These are research references, not mod runtime assets.
 
 | File | Original URL / processing |
 |---|---|
 | `official-combat.png` | https://www.megacrit.com/images/steam_screenshot1_new.png — 2560×1440, Defect combat in this snapshot |
-| `official-combat-2.png` | https://www.megacrit.com/images/steam_screenshot2_new.png — 2560×1440, four-player combat |
+| `official-combat-2.png` (not stored) | https://www.megacrit.com/images/steam_screenshot2_new.png — 2560×1440, four-player combat |
 | `official-select.png` | https://www.megacrit.com/images/steam_screenshot3_new.png — 2560×1440, Necrobinder selection |
-| `official-silent-anim.gif` | https://www.megacrit.com/images/silent_anim.gif — 600×495, 121 frames, October 2024 development release |
-| `official-necro-anim.gif` | https://www.megacrit.com/images/osty_poke3.gif — 700×432, 130 frames, October 2025 development release |
+| `official-silent-anim.gif` (not stored) | https://www.megacrit.com/images/silent_anim.gif — 600×495, 121 frames, October 2024 development release |
+| `official-necro-anim.gif` (not stored) | https://www.megacrit.com/images/osty_poke3.gif — 700×432, 130 frames, October 2025 development release |
 | `official-silent-anim-frame0.png` | Silent GIF frame 0; hit numbers make it unsuitable for head analysis |
 | `official-silent-anim-frame40.png` | Silent GIF frame 40; frame indices start at 0 |
 | `official-necro-anim-frame0.png` | Necrobinder GIF frame 0 |
@@ -21,7 +21,7 @@ Installed-build Spine renders of all five characters' combat and merchant poses 
 
 Related pages: [official press kit](https://www.megacrit.com/press-kits/slay-the-spire-2/), [2024 art direction](https://www.megacrit.com/news/2024-10-02-neowsletter-issue-3/), [2025 Necrobinder introduction](https://www.megacrit.com/news/2025-10-16-neowsletter-issue-15/).
 
-Do not copy GIF dithering or enlargement blur as style features. URLs may change contents; these saved snapshots identify the pixels observed. The hashes below identify downloads, not expected values for product tests.
+Do not copy GIF dithering or enlargement blur as style features. URLs may change contents; compare a new download with the hashes below before measuring it. They identify downloads, not expected values for product tests.
 
 ```text
 official-combat.png       4AD5F844C542C1B7CF49300082E3DEA7D07BEC85D6467087C6BCD1C8FECD7DCA

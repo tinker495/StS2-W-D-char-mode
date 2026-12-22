@@ -2,7 +2,7 @@
 
 - Saved and inspected: 2026-10-18 (Asia/Seoul).
 - Purpose: visual research for standard cards, relics, status icons, selection screens, and energy/UI. All are official Mega Crit public materials, not files to copy into runtime assets.
-- Public URLs may change contents. These are directly downloaded and inspected snapshots. Originals were not resized or color-corrected; crops and GIF stills were saved separately.
+- Public URLs may change contents. These are directly downloaded and inspected snapshots. Originals were not resized or color-corrected; crops and GIF stills were saved separately. The two GIFs are not stored, because every observation uses their still frames.
 - Detailed analysis: [downstream-asset study](/docs/research/sts2-future-asset-reference-study.md).
 
 ## Original Files and Sources
@@ -17,10 +17,10 @@
 | [card-attack-power-blight-strike-neurosurge.png](card-attack-power-blight-strike-neurosurge.png) | [PNG](https://www.megacrit.com/images/blightstrike_neurosurge.png) | [2025-10 article](https://www.megacrit.com/news/2025-10-16-neowsletter-issue-15/) | Blight Strike Attack / Neurosurge Power, 735×492 |
 | [card-skill-soul-grave-warden.png](card-skill-soul-grave-warden.png) | [PNG](https://www.megacrit.com/images/soul_gravewarden.png) | [2025-10 article](https://www.megacrit.com/news/2025-10-16-neowsletter-issue-15/) | Soul / Grave Warden, two Skill cards, 735×492 |
 | [card-quest-byrdonis-egg.png](card-quest-byrdonis-egg.png) | [PNG](https://www.megacrit.com/images/byrdonis_egg.png) | [2025-03 article](https://www.megacrit.com/news/2025-3-12-neowsletter-issue-8/) | **Quest** card, not Ancient/full-art, 495×379 |
-| [relics-potions-original.gif](relics-potions-original.gif) | [GIF](https://www.megacrit.com/images/2025_08_relics_potions.gif) | [2025-08 article](https://www.megacrit.com/news/2025-8-14-neowsletter-issue-13/) | Three relics above, three potions below; actual file 768×512, one frame |
+| `relics-potions-original.gif` (not stored) | [GIF](https://www.megacrit.com/images/2025_08_relics_potions.gif) | [2025-08 article](https://www.megacrit.com/news/2025-8-14-neowsletter-issue-13/) | Three relics above, three potions below; actual file 768×512, one frame |
 | [ui-topbar.jpg](ui-topbar.jpg) | [JPG](https://www.megacrit.com/images/topbar_qol.jpg) | [2024-11 article](https://www.megacrit.com/news/2024-11-07-neowsletter-issue-4/) | Top bar with one public relic and three deliberately obscured relics, 1280×117 |
 | [ui-end-turn.png](ui-end-turn.png) | [PNG](https://www.megacrit.com/images/2025_08_endturn.png) | [2025-08 article](https://www.megacrit.com/news/2025-8-14-neowsletter-issue-13/) | End Turn UI including turn display, 258×126 |
-| [ancient-tezcatara-original.gif](ancient-tezcatara-original.gif) | [GIF](https://www.megacrit.com/images/tezcatara_v2.gif) | [2025-11 article](https://www.megacrit.com/news/2025-11-13-neowsletter-issue-16/) | **Ancient event screen**, not an Ancient card;800×422, 275 frames |
+| `ancient-tezcatara-original.gif` (not stored) | [GIF](https://www.megacrit.com/images/tezcatara_v2.gif) | [2025-11 article](https://www.megacrit.com/news/2025-11-13-neowsletter-issue-16/) | **Ancient event screen**, not an Ancient card;800×422, 275 frames |
 | [official-select.png](/docs/research/sts2-style-refs/official-select.png) | [PNG](https://www.megacrit.com/images/steam_screenshot3_new.png) | [launch article](https://megacrit.com/news/2026-03-05-early-access-launch/) | Full Necrobinder selection screen, 2560×1440 (SHA-256 recorded in [sts2-style-refs/README.md](/docs/research/sts2-style-refs/README.md)) |
 | [ui-merchant-screenshot.png](ui-merchant-screenshot.png) | [PNG](https://www.megacrit.com/images/steam_screenshot4_new.png) | [official press kit](https://www.megacrit.com/press-kits/slay-the-spire-2/) | This download is a **Silent merchant screen**; do not apply the older map description for this URL;2560×1440 |
 | [ui-map-qol.jpg](ui-map-qol.jpg) | [JPG](https://www.megacrit.com/images/map_qol.jpg) | [2024-11 article](https://www.megacrit.com/news/2024-11-07-neowsletter-issue-4/) | Actual room-symbol/map-line reference, 700×389; player-character marker not identified |
