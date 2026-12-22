@@ -1,0 +1,59 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://Sts2WD/scenes/erenil/factory_root.gd" id="1_root"]
+[ext_resource type="Texture2D" path="res://Sts2WD/images/charui/erenil/combat_energy.png" id="2_orb"]
+[ext_resource type="Shader" path="res://Sts2WD/materials/erenil/refill.gdshader" id="3_refill"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_refill"]
+shader = ExtResource("3_refill")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_pulse"]
+particle_flag_disable_z = true
+gravity = Vector3(0, 0, 0)
+
+[node name="ErenilEnergyCounter" type="Control"]
+offset_right = 128.0
+offset_bottom = 128.0
+pivot_offset = Vector2(64, 64)
+script = ExtResource("1_root")
+
+[node name="EnergyVfxBack" type="Node" parent="."]
+
+[node name="Refill" type="GPUParticles2D" parent="EnergyVfxBack"]
+material = SubResource("ShaderMaterial_refill")
+position = Vector2(64, 64)
+emitting = false
+amount = 1
+process_material = SubResource("ParticleProcessMaterial_pulse")
+texture = ExtResource("2_orb")
+lifetime = 0.56
+one_shot = true
+explosiveness = 1.0
+fixed_fps = 0
+visibility_rect = Rect2(-132, -132, 264, 264)
+local_coords = true
+
+[node name="Layers" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Layer1" type="TextureRect" parent="Layers"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_orb")
+expand_mode = 1
+
+[node name="RotationLayers" type="Control" parent="Layers"]
+unique_name_in_owner = true
+mouse_filter = 2

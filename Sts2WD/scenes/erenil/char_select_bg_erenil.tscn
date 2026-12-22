@@ -1,0 +1,37 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Texture2D" path="res://Sts2WD/images/charui/erenil/char_select_bg.png" id="1_background"]
+[ext_resource type="Script" path="res://Sts2WD/scenes/shared/spine_rig_mount.gd" id="2_mount"]
+[ext_resource type="Script" path="res://Sts2WD/scenes/erenil/selection_frame.gd" id="3_frame"]
+
+[node name="ErenilCharacterSelectBg" type="Control"]
+clip_contents = true
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("3_frame")
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("1_background")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="SpineOverlay" type="Node2D" parent="."]
+texture_filter = 2
+script = ExtResource("2_mount")
+spatlas_path = "res://Sts2WD/animations/erenil/select/erenil_select_atlas.spatlas"
+spjson_path = "res://Sts2WD/animations/erenil/select/erenil_select_atlas.spjson"
+default_mix = 0.0
+initial_animation = "animation"
+initial_loop = true
+mount_mode = "aspect_cover"
+design_size = Vector2(1920, 1080)
+content_offset = Vector2(0, 540)
+attach_auto_player = true

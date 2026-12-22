@@ -36,6 +36,12 @@ Begin with head+hat, torso, rear coat, both upper arms, both forearms, gripping 
 
 Inspect both setup and extreme poses. Use the image tool to paint missing joint ends, the coat behind legs/weapon, or a pose-specific cel that cannot be made by rotating the original surfaces. Preserve original visible pixels over separate underpaint where practical. If a whole component must be redrawn for continuity, state which component changed and compare the new silhouette. Generated canvas position, scale, alpha and exact identity are not guaranteed; inspect and register the returned component explicitly.
 
+### Separate hand and prop surfaces
+
+Check every replacement hand beside the original wrist at atlas resolution. Give the cuff to the forearm alone. Extend a rounded skin wrist underneath it. Keep the back of the palm, held object and foreground fingers distinct. A digit has one owner. Follow the painted curl, nail and pad around each overlap. Reject straight cut lines, clipped fingertips, feathered alpha bands and duplicate fingers. Inspect each isolated hand without the prop for leftover handle pixels, then inspect the empty sleeve for skin or trim fragments. Restore the actual prop and inspect the grip in motion, including the shortest attachment changes and both facings.
+
+A loose pad can sit over a grip in one pose and float off it on the next turn. For continuous hands, require one edge-connected shape at half opacity. Inspect the solid core of curled fingers after eroding the outline to catch hairline bridges. Apply the check to source art and the atlas decoded from the installed package. Include both merchant forearms and check the bracer edges for sleeve, skin and matte residue.
+
 ### Plan the contact in the full figure
 
 Pose the real parts at preparation, the defining contact or release, and recovery. Compare these three whole figures at a fixed scale. Identify the supporting foot or seat, the leading gesture and the point the eyes follow. A grounded cast can read through the shoulders, gaze and fingertips. A change of support needs a reason in the action.
@@ -95,7 +101,9 @@ Let the native animation state advance in gameplay. Reserve manual time samples 
 
 ## 5. Verify and report
 
-Use the [motion review matrix](cutout-motion-review.md) for each affected action. Realta’s [reproduction procedure](/docs/characters/realta/animation/reproduction.md) covers native captures, isolated layers, event neighbours and optional seam diagnostics. Record the clip, time, active drawing, renderer and engine version. Inspect at 240×360, in the actual game composition and enlarged on light and dark backgrounds. Save normal-speed playback and the original comparison. Compare to the approved painting and the corresponding official scene with a fixed camera.
+Use the [full seam gate](cutout-motion-review.md#full-seam-gate) for articulated rigs before delivery. Require `gapOpen == 0` on every required pair in every frame of every clip at 12, 24 and 60 fps. Check the original `seam.json` files from the current build. A contact count or a peak-frame sheet alone cannot show that the background stays covered.
+
+Use the [motion review matrix](cutout-motion-review.md) for each affected action. Realta’s [reproduction procedure](/docs/characters/realta/animation/reproduction.md) covers native captures, isolated layers, event neighbours and seam diagnostics. Record the clip, time, active drawing, renderer and engine version. Inspect at 240×360, in the actual game composition and enlarged on light and dark backgrounds. Save normal-speed playback and the original comparison. Compare to the approved painting and the corresponding official scene with a fixed camera.
 
 At each verification iteration, consult a relevant external primary source and connect its technique to the defect. Keep the source, technique, edits, timing and unresolved defects in ignored working records. Prefer one shared source-coordinate manifest, local regeneration and topology reuse. Follow the [documentation rules](/AGENTS.md#shared-documentation) for applied decisions and [test ownership](test-ownership.md) for exploratory observations.
 

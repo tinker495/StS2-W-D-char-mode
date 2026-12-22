@@ -1,0 +1,35 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://Sts2WD/scenes/erenil/blood_trail.gd" id="1_flight"]
+
+[sub_resource type="Gradient" id="Gradient_blood"]
+offsets = PackedFloat32Array(0, 0.11, 0.27, 0.34, 0.42, 0.76, 0.93, 1)
+colors = PackedColorArray(0.24, 0.01, 0.09, 0, 0.31, 0.01, 0.12, 1, 0.86, 0.035, 0.16, 1, 1, 0.69, 0.68, 1, 0.94, 0.07, 0.19, 1, 0.64, 0.008, 0.11, 1, 0.33, 0.01, 0.12, 1, 0.28, 0.01, 0.11, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_blood"]
+gradient = SubResource("Gradient_blood")
+width = 8
+height = 64
+fill_from = Vector2(0.5, 0)
+fill_to = Vector2(0.5, 1)
+
+[sub_resource type="Gradient" id="Gradient_fade"]
+offsets = PackedFloat32Array(0, 0.31, 0.72, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.62, 1, 1, 1, 0.96, 1, 1, 1, 1)
+
+[sub_resource type="Curve" id="Curve_taper"]
+_data = [Vector2(0, 0.01), 0.0, 0.5, 0, 0, Vector2(0.42, 0.31), 0.35, 0.35, 0, 0, Vector2(0.61, 0.25), 0.2, 0.2, 0, 0, Vector2(0.8, 0.82), 1.4, 1.4, 0, 0, Vector2(0.89, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.35), -6.0, 0.0, 0, 0]
+point_count = 6
+
+[node name="Sprites" type="Node2D"]
+script = ExtResource("1_flight")
+
+[node name="Stream" type="Line2D" parent="."]
+show_behind_parent = true
+width_curve = SubResource("Curve_taper")
+gradient = SubResource("Gradient_fade")
+texture = SubResource("GradientTexture2D_blood")
+texture_mode = 2
+joint_mode = 2
+end_cap_mode = 2
+antialiased = true

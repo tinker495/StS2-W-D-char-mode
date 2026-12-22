@@ -66,6 +66,10 @@ For Realta, use [single-clip observation](/docs/characters/realta/animation/repr
 
 Report joined, separated and unavailable contact counts together. Identify any seam with zero automatic readings and the clip, time and result of the manual inspection performed for it. Report mesh folds separately from contact coverage.
 
+### Complete motion seams
+
+After the package check, run `python scripts/check_rigc_seams.py <package-dir> --seam "slot_a:slot_b,slot_c:slot_d"` with the actual contact pairs. This additional [full seam gate](cutout-motion-review.md#full-seam-gate) renders every compiled clip at 12, 24 and 60 fps and reads the original reports. Use the printed directory to locate the images and review unavailable readings. Rebuild and rerun after changing the art, mesh or motion.
+
 ### Official Spine Parser
 
 Use the locked parser profile when a check needs a Spine runtime round trip.

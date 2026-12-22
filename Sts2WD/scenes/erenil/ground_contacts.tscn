@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Sts2WD/scenes/erenil/ground_contacts.gd" id="1_position"]
+[ext_resource type="PackedScene" path="res://Sts2WD/scenes/shared/ground_shadow.tscn" id="2_ground"]
+
+[node name="GroundShadow" type="Node2D"]
+show_behind_parent = true
+script = ExtResource("1_position")
+
+[node name="Ambient" parent="." instance=ExtResource("2_ground")]
+
+[node name="SoleR" parent="." instance=ExtResource("2_ground")]
+
+[node name="SoleL" parent="." instance=ExtResource("2_ground")]

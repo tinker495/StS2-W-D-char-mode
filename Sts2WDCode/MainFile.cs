@@ -25,6 +25,7 @@ public partial class MainFile : Node
         Characters.Realta.RealtaEnchantments.Initialize();
         Characters.Althea.AltheaRules.Initialize();
         Characters.Erenil.ErenilResources.Initialize();
+        Characters.Erenil.ErenilBloodTrail.Initialize();
         Characters.Erenil.ErenilManaBorder.Initialize();
         Characters.Mercurius.MercuriusReenactedCard.Initialize();
     }

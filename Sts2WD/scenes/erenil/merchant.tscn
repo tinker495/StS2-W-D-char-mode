@@ -1,0 +1,22 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Sts2WD/scenes/shared/spine_rig_mount.gd" id="1_mount"]
+[ext_resource type="PackedScene" path="res://Sts2WD/scenes/erenil/ground_contacts.tscn" id="2_shadow"]
+
+[node name="ErenilMerchant" type="Node2D"]
+script = ExtResource("1_mount")
+
+[node name="Visuals" type="Node2D" parent="."]
+unique_name_in_owner = true
+texture_filter = 2
+position = Vector2(0, 35.95)
+scale = Vector2(0.32175, 0.32175)
+script = ExtResource("1_mount")
+spatlas_path = "res://Sts2WD/animations/erenil/combat/erenil_skeleton.spatlas"
+spjson_path = "res://Sts2WD/animations/erenil/combat/erenil_skeleton.spjson"
+default_mix = 0.15
+initial_animation = "relaxed_loop"
+initial_loop = true
+mount_mode = "replace_self"
+
+[node name="GroundShadow" parent="Visuals" instance=ExtResource("2_shadow")]

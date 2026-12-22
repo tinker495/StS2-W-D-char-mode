@@ -1,21 +1,46 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
-[ext_resource type="PackedScene" path="res://Sts2WD/scenes/rest_site/seated_character.tscn" id="1_seated"]
+[ext_resource type="Script" path="res://Sts2WD/animations/erenil/rest/erenil_rest.gd" id="1_rest"]
 [ext_resource type="Texture2D" path="res://Sts2WD/animations/erenil/rest/rest_master.png" id="2_rest"]
 [ext_resource type="Texture2D" path="res://Sts2WD/animations/erenil/rest/rest_cast_shadow.png" id="3_cast"]
 [ext_resource type="Texture2D" path="res://Sts2WD/animations/erenil/rest/rest_rim_highlight.png" id="4_rim"]
+[ext_resource type="Texture2D" path="res://Sts2WD/animations/erenil/rest/rest_blink_patch.png" id="5_eyes"]
+[ext_resource type="Script" path="res://Sts2WD/scenes/erenil/factory_root.gd" id="6_root"]
 
-[node name="ErenilRestSite" instance=ExtResource("1_seated")]
+[node name="ErenilRestSite" type="Node2D"]
+script = ExtResource("6_root")
 
-[node name="Visuals" parent="ControlRoot" index="0"]
+[node name="ControlRoot" type="Control" parent="."]
+mouse_filter = 2
+
+[node name="Visuals" type="Node2D" parent="ControlRoot" groups=["sts2wd_rest_lighting"]]
 position = Vector2(-160.485714, -322.142857)
 scale = Vector2(0.585714, 0.585714)
+script = ExtResource("1_rest")
+master = ExtResource("2_rest")
+cast_shadow = ExtResource("3_cast")
+rim_highlight = ExtResource("4_rim")
+blink_patch = ExtResource("5_eyes")
 
-[node name="Painting" parent="ControlRoot/Visuals" index="0"]
-texture = ExtResource("2_rest")
+[node name="Hitbox" type="Control" parent="ControlRoot"]
+unique_name_in_owner = true
+offset_left = -142.0
+offset_top = -268.0
+offset_right = 170.0
+offset_bottom = 175.0
 
-[node name="CastShadow" parent="ControlRoot/Visuals" index="1"]
-texture = ExtResource("3_cast")
+[node name="ThoughtBubbleLeft" type="Control" parent="ControlRoot"]
+unique_name_in_owner = true
+offset_left = -110.0
+offset_top = -237.0
+offset_right = -110.0
+offset_bottom = -237.0
+mouse_filter = 2
 
-[node name="RimHighlight" parent="ControlRoot/Visuals" index="2"]
-texture = ExtResource("4_rim")
+[node name="ThoughtBubbleRight" type="Control" parent="ControlRoot"]
+unique_name_in_owner = true
+offset_left = 128.0
+offset_top = -237.0
+offset_right = 128.0
+offset_bottom = -237.0
+mouse_filter = 2

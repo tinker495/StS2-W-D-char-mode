@@ -1,13 +1,16 @@
 # 에레닐 아트 가이드
 
-휴식처에서는 팔꿈치를 무릎에 대고 턱을 괸 채 모닥불을 바라본다. 발목을 포개고 긴 머리를 등 가까이 내려 통나무 뒤쪽 자리를 비웠다.
+[전신 원화](base-art.md#외형)의 흑갈색 땋은 머리와 벽돌빛 옷자락, 은빛 장신구로 에레닐을 알아볼 수 있다. 에레닐은 마르고 차분한 소년이다. 왼손 위에 띄운 피로 주문을 짓는다. 평소 검은 눈은 전투에서 진홍색을 띠고, 태양의 쐐기가 발동하면 금빛으로 빛난다.
 
-에레닐의 복장과 마법 표현은 [전신 원화와 참고 그림](base-art.md#외형)을 기준으로 삼는다. 캐릭터 설정은 [에레닐 설계](erenil.md), 게임에서 사용하는 리소스는 [에셋 현황](erenil-assets.md)에서 확인할 수 있다.
+- [전투·상점·휴식처](animation-art.md)에서는 [태양의 쐐기](animation-art.md#태양의-쐐기)가 빛의 장검으로 변하는 순간부터 상점에서 턱을 매만지고 모닥불 곁에서 쉬는 모습까지 다룬다.
+- [캐릭터 선택](selection-art.md)에서는 검은 해의 광륜을 등진 소년이 오른손에 빛의 장검을 든다. 왼손 위에 맺힌 피를 중심으로 화면이 닫힌다.
+- [초상·지도·에너지·멀티플레이](ui-art.md)에서는 작은 화면에서 보이는 얼굴과 손짓을 다룬다.
+- [유물](relics-art.md)과 [파워](powers-art.md)에는 혈기, 마력, 기원과 축성을 구별하는 상징을 정리했다.
 
 ## 카드 테두리
 
-검붉은 바탕에 금색·흰색 모서리 장식을 넣은 카드 본체는 [카드 테두리](cards-frames.md)에 정의합니다. 설명 영역은 비워두고 원작 희귀도 표시를 유지합니다.
+[카드 테두리](cards-frames.md)는 검붉은 바탕에 금색과 흰색으로 모서리를 장식한다. 설명 영역을 비워 두고 원작 희귀도 표시를 유지한다.
 
 ## Production Routing
 
-Use the [standing master](base.png) for character identity and [ARTS.md](/ARTS.md) for rendering. The six template UI textures and the `#9b72cf` color in [Erenil.cs](/Sts2WDCode/Characters/Erenil/Erenil.cs) are runtime placeholders.
+[Character identity](base-art.md) and [rendering conventions](/ARTS.md) apply across these pieces. [Asset bindings](erenil-assets.md) identify the shipped resources.
