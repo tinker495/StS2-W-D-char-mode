@@ -5,6 +5,8 @@ description: Create normal and locked character-select tiles and full-screen sel
 
 Follow the [shared inputs, engine selection and delivery](/.agents/skills/character-asset-pipeline/SKILL.md#shared-production-contract) for the requested scope.
 
+Compare `refs/`, `base.png`, the tile and full illustration at matched face size. Check apparent age in both directions, expression and build, using the standing head ratio and visible shoulder and hand proportions where the framing permits. Follow the [selection key visual](/ARTS.md#57-selection-illustrations) through the animated overlay. Trace each anatomical hand to its prop and each braid to its ear. Recompose for UI space without mirroring the subject. Match eyes, equipment, lighting and central motifs to the chosen form. Verify glints, blinks and transition focus under the game’s scaled `AnimatedBg` parent at each supported aspect ratio. Check that props and any associated status emblem remain identifiable at combat and HUD sizes.
+
 Use the approved base and same-use official tiles or selection scenes. A locked tile shares the approved normal tile silhouette. Choose the full-screen recipe for the selection background.
 
 ### 4-A. `char_select.png` (`132 × 195` Opaque Tile)

@@ -5,6 +5,8 @@ description: Create, review or apply seated StS2 rest-site artwork (휴식 일�
 
 Follow the [shared inputs, engine selection and delivery](/.agents/skills/character-asset-pipeline/SKILL.md#shared-production-contract) for the requested scope.
 
+Compare `refs/`, `base.png` and the seated face at equal head height before and after extraction. Keep the intended expression and age in both directions. Check eyes, cheeks, chin, neck, shoulders, hands and limb proportions against the standing head ratio, allowing for camera foreshortening and folded legs. Look for age drift again in the lit and unlit room. Regenerate a mismatched figure before adjusting seat scale. Preserve anatomical ownership of hands, braids and any permitted prop in the master. Check the native presentation from each co-op seat. A permitted prop should retain its defining silhouette at that size. Compare any repeated symbol with its combat and buff-bar readings.
+
 ### 1-E. Rest-Site Seated Illustration (Stage-Inpaint → Cutout → Post-Process)
 
 Use this official three-stage pipeline for dedicated seated rest-site illustrations (read [ARTS.md 5.1.1](/ARTS.md#511-rest-site-seated-illustrations) and [the base-game rest-site study](/docs/research/sts2-rest-site-illustration-study.md)). Do not generate a seated figure blindly on blank alpha—staging directly on the native log locks camera elevation, `~24.5°` log seating, ground contact, co-op spacing, and campfire gaze before extraction.

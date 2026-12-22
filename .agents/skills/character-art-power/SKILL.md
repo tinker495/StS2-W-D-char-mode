@@ -5,6 +5,8 @@ description: Paint a StS2 power or status icon that reads at buff-bar and toolti
 
 Follow the [shared inputs, engine selection and delivery](/.agents/skills/character-asset-pipeline/SKILL.md#shared-production-contract) for the requested scope.
 
+Identify the emblem from the visible contour at actual buff-bar size with the stack count present and the name hidden. Check a signature prop against its reference silhouette and combat form. Keep the defining junctions visible, such as the grip, crossguard and emerging blade or the face and rim of a physical shield. A spell barrier should retain the movement and coverage of its source material, such as a crest and a trailing stream for a wave. Replace ambiguous fragments. If a face or hand appears, preserve the apparent age, expression and proportions from `refs/` and `base.png` through simplification. Compare the visible features for drift both older and younger. Preserve handedness and other asymmetric details when deriving a symbol from a character.
+
 # Branch C-2: `base + refs → Powers` (Focused Power Emblem Route)
 
 Read the requested power's effect/stack behavior, motif brief, mapping and status, ARTS.md 5.4, [the shared workflow](/.agents/skills/character-asset-pipeline/workflow.md), and the active [engine section](/.agents/skills/character-asset-pipeline/engines.md). A supplied motif uses [reference roles and landmarks](/.agents/skills/character-asset-pipeline/references.md#1-d-rough-sketch-or-reference-image--finished-asset-refs-or-draftsguidepng). Use the recipe below and [observation tools](/.agents/skills/character-asset-pipeline/observation-tools.md); unrelated character body and costume sections are needed only when depicted.
